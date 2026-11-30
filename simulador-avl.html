@@ -268,13 +268,13 @@ private No Balancear(No i) ⟨bal.sig⟩
     int fb = Fator(i); ⟨bal.fb⟩
     if (fb > 1)                         // pende para a esquerda ⟨bal.if1⟩
     {
-        if (Fator(i.Esq!) < 0)          // caso esquerda-direita ⟨bal.if1b⟩
+        if (Fator(i.Esq!) < 0)          // joelho: dupla à direita ⟨bal.if1b⟩
             i.Esq = RotacionarEsq(i.Esq!); ⟨bal.r1b⟩
         return RotacionarDir(i); ⟨bal.r1⟩
     }
     if (fb < -1)                        // pende para a direita ⟨bal.if2⟩
     {
-        if (Fator(i.Dir!) > 0)          // caso direita-esquerda ⟨bal.if2b⟩
+        if (Fator(i.Dir!) > 0)          // joelho: dupla à esquerda ⟨bal.if2b⟩
             i.Dir = RotacionarDir(i.Dir!); ⟨bal.r2b⟩
         return RotacionarEsq(i); ⟨bal.r2⟩
     }
@@ -395,12 +395,12 @@ private No balancear(No i) { ⟨bal.sig⟩
     atualizarAltura(i); ⟨bal.h⟩
     int fb = fator(i); ⟨bal.fb⟩
     if (fb > 1) {                       // pende para a esquerda ⟨bal.if1⟩
-        if (fator(i.esq) < 0)           // caso esquerda-direita ⟨bal.if1b⟩
+        if (fator(i.esq) < 0)           // joelho: dupla à direita ⟨bal.if1b⟩
             i.esq = rotacionarEsq(i.esq); ⟨bal.r1b⟩
         return rotacionarDir(i); ⟨bal.r1⟩
     }
     if (fb < -1) {                      // pende para a direita ⟨bal.if2⟩
-        if (fator(i.dir) > 0)           // caso direita-esquerda ⟨bal.if2b⟩
+        if (fator(i.dir) > 0)           // joelho: dupla à esquerda ⟨bal.if2b⟩
             i.dir = rotacionarDir(i.dir); ⟨bal.r2b⟩
         return rotacionarEsq(i); ⟨bal.r2⟩
     }
@@ -509,12 +509,12 @@ No* balancear(No* i) { ⟨bal.sig⟩
     atualizarAltura(i); ⟨bal.h⟩
     int fb = fator(i); ⟨bal.fb⟩
     if (fb > 1) {                       // pende para a esquerda ⟨bal.if1⟩
-        if (fator(i->esq) < 0)          // caso esquerda-direita ⟨bal.if1b⟩
+        if (fator(i->esq) < 0)          // joelho: dupla à direita ⟨bal.if1b⟩
             i->esq = rotacionarEsq(i->esq); ⟨bal.r1b⟩
         return rotacionarDir(i); ⟨bal.r1⟩
     }
     if (fb < -1) {                      // pende para a direita ⟨bal.if2⟩
-        if (fator(i->dir) > 0)          // caso direita-esquerda ⟨bal.if2b⟩
+        if (fator(i->dir) > 0)          // joelho: dupla à esquerda ⟨bal.if2b⟩
             i->dir = rotacionarDir(i->dir); ⟨bal.r2b⟩
         return rotacionarEsq(i); ⟨bal.r2⟩
     }
@@ -646,12 +646,12 @@ No* balancear(No* i) { ⟨bal.sig⟩
     atualizarAltura(i); ⟨bal.h⟩
     int fb = fator(i); ⟨bal.fb⟩
     if (fb > 1) {                       // pende para a esquerda ⟨bal.if1⟩
-        if (fator(i->esq) < 0)          // caso esquerda-direita ⟨bal.if1b⟩
+        if (fator(i->esq) < 0)          // joelho: dupla à direita ⟨bal.if1b⟩
             i->esq = rotacionarEsq(i->esq); ⟨bal.r1b⟩
         return rotacionarDir(i); ⟨bal.r1⟩
     }
     if (fb < -1) {                      // pende para a direita ⟨bal.if2⟩
-        if (fator(i->dir) > 0)          // caso direita-esquerda ⟨bal.if2b⟩
+        if (fator(i->dir) > 0)          // joelho: dupla à esquerda ⟨bal.if2b⟩
             i->dir = rotacionarDir(i->dir); ⟨bal.r2b⟩
         return rotacionarEsq(i); ⟨bal.r2⟩
     }
