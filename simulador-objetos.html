@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<script>try{const t=localStorage.getItem('temaSite');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
 <title>Simulador de Objetos na Memória</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
@@ -153,12 +154,30 @@ footer{max-width:1500px;margin:auto;padding:0 max(3vw,14px) 28px;color:var(--mut
 
 /* sem ligaduras: != e <= aparecem como no teclado, não como ≠ e ≤ */
 code,kbd,pre,.codigo,.console,svg text,input,textarea{font-variant-ligatures:none;font-feature-settings:"liga" 0,"calt" 0}
+
+/* seletor de tema (automático, claro, escuro): a escolha vale para todas as páginas do site */
+header{position:relative}
+.tema{position:absolute;top:10px;right:max(3vw,14px);font:600 14px "Source Sans 3",system-ui,sans-serif;min-height:34px;padding:3px 12px;border-radius:8px;border:1px solid currentColor;background:transparent;color:inherit;cursor:pointer;opacity:.9;white-space:nowrap}
+.tema:hover{opacity:1;background:rgba(127,127,127,.18)}
+.tema:focus-visible{outline:3px solid #c9a227;outline-offset:2px}
+@media(min-width:701px){header h1{padding-right:8.5em}}
+@media(max-width:700px){.tema{position:static;margin-top:8px}}
 </style>
 </head>
 <body>
 <header>
   <h1>Simulador de Objetos na Memória</h1>
   <p>Algoritmos e Estruturas de Dados I · PUC Minas · classes, objetos, <code>this</code>, construtores e encapsulamento em C++ · <a href="index.html">todos os simuladores</a></p>
+<button type="button" class="tema" id="temaBtn" title="Mudar o tema: automático (segue o sistema), claro ou escuro"></button>
+<script>(() => {
+  const b = document.getElementById('temaBtn'), R = document.documentElement, O = ['auto', 'light', 'dark'];
+  const T = { auto: 'Tema: automático', light: 'Tema: claro', dark: 'Tema: escuro' };
+  let t = 'auto'; try { const s = localStorage.getItem('temaSite'); if (O.includes(s)) t = s; } catch (e) { }
+  const aplica = () => { if (t === 'auto') delete R.dataset.theme; else R.dataset.theme = t; b.textContent = T[t]; b.setAttribute('aria-label', T[t] + '. Clique para mudar.'); };
+  aplica();
+  b.onclick = () => { t = O[(O.indexOf(t) + 1) % 3]; try { localStorage.setItem('temaSite', t); } catch (e) { } aplica(); };
+  addEventListener('storage', ev => { if (ev.key === 'temaSite') { t = O.includes(ev.newValue) ? ev.newValue : 'auto'; aplica(); } });
+})();</script>
 </header>
 <main>
   <div class="ops" role="group" aria-label="Opções">
