@@ -13,26 +13,60 @@
  --no:light-dark(#e8eef7,#1d2c44);--noborda:light-dark(#0b2d5b,#7fa3d6);--lar:#d9822b;--larcl:light-dark(#fcebd9,#3a2a16)}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 "Source Sans 3",system-ui,sans-serif}
-header{background:var(--navy);color:#fff;border-bottom:4px solid var(--gold);padding:28px max(5vw,18px)}
-header h1{margin:0;font-size:clamp(28px,4vw,40px);line-height:1.1}
-header p{margin:8px 0 0;color:#c8d6ea;max-width:62ch}
-main{max-width:1100px;margin:auto;padding:28px max(5vw,18px) 48px}
-h2{font-size:20px;color:var(--navyink);margin:0 0 14px}
-.grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:18px}
-a.card{display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden;
- color:inherit;text-decoration:none;transition:transform .15s,box-shadow .15s,border-color .15s}
-a.card:hover{transform:translateY(-3px);box-shadow:0 10px 24px rgba(11,45,91,.14);border-color:var(--navyink)}
-a.card:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
-.fig{background:light-dark(#f3f5f8,#101826);border-bottom:1px solid var(--line);padding:14px;display:grid;place-items:center}
-.fig svg{width:100%;max-width:280px;height:auto}
-.txt{padding:14px 16px 18px;display:flex;flex-direction:column;gap:6px;flex:1}
-.txt h3{margin:0;font-size:20px;color:var(--navyink)}
-.txt p{margin:0;color:var(--mute);font-size:16px}
-.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
-.tags span{font-size:13px;padding:2px 9px;border-radius:12px;background:var(--no);color:var(--navyink)}
-.abrir{margin-top:auto;padding-top:10px;font-weight:700;color:var(--navyink)}
-footer{max-width:1100px;margin:auto;padding:0 max(5vw,18px) 32px;color:var(--mute);font-size:15px}
-@media(prefers-reduced-motion:reduce){a.card{transition:none}a.card:hover{transform:none}}
+header{background:var(--navy);color:#fff;border-bottom:4px solid var(--gold);padding:24px max(5vw,18px)}
+header h1{margin:0;font-size:clamp(26px,4vw,38px);line-height:1.1}
+header p{margin:8px 0 0;color:#c8d6ea;max-width:70ch}
+main{max-width:1180px;margin:auto;padding:20px max(4vw,16px) 48px}
+/* índice rápido */
+.indice{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 16px;display:flex;flex-direction:column;gap:8px}
+.indice .topo{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px}
+.indice .topo b{color:var(--navyink)}
+.indice .linha{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:baseline}
+.indice .un{font-size:14px;font-weight:700;color:var(--mute);min-width:12.5em}
+.indice a{font-size:15px;padding:3px 10px;border-radius:14px;background:var(--no);color:var(--navyink);text-decoration:none;white-space:nowrap}
+.indice a:hover{background:var(--navy);color:#fff}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{font:600 15px "Source Sans 3",sans-serif;border:0;min-height:36px;padding:4px 14px;background:var(--card);color:var(--ink);cursor:pointer}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed=true]{background:var(--navy);color:#fff}
+a:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+/* unidades */
+section.un{margin-top:26px;scroll-margin-top:12px}
+h2{font-size:20px;color:var(--navyink);margin:0 0 10px;display:flex;align-items:baseline;gap:10px;border-bottom:2px solid var(--line);padding-bottom:4px}
+h2 small{font-size:14px;font-weight:400;color:var(--mute)}
+.grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,350px),1fr));gap:14px}
+article.card{display:grid;grid-template-columns:118px minmax(0,1fr);background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden;transition:box-shadow .15s,border-color .15s;scroll-margin-top:12px}
+article.card:hover{box-shadow:0 8px 20px rgba(11,45,91,.12);border-color:var(--navyink)}
+article.card:target{border-color:var(--gold);box-shadow:0 0 0 3px var(--gold)}
+.fig{background:light-dark(#f3f5f8,#101826);border-right:1px solid var(--line);padding:8px;display:grid;place-items:center}
+.fig svg{width:100%;height:auto}
+.txt{padding:10px 14px 12px;display:flex;flex-direction:column;gap:4px}
+.txt h3{margin:0;font-size:18px;line-height:1.25}
+.txt h3 a{color:var(--navyink);text-decoration:none}
+.txt h3 a:hover{text-decoration:underline}
+.txt p{margin:0;color:var(--mute);font-size:15.5px;line-height:1.4}
+.tags{display:flex;flex-wrap:wrap;gap:5px;margin-top:2px}
+.tags span{font-size:12.5px;padding:1px 8px;border-radius:10px;background:var(--no);color:var(--navyink)}
+.tags span.lg{background:var(--larcl);color:light-dark(#8a4b0f,#f0b87a);font-weight:600}
+.rod{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px;margin-top:auto;padding-top:6px}
+.rod a{font-weight:700;color:var(--navyink);text-decoration:none;font-size:15px}
+.rod a:hover{text-decoration:underline}
+details{grid-column:1/-1;border-top:1px solid var(--line);font-size:15px;color:var(--mute)}
+details summary{cursor:pointer;padding:5px 14px;font-weight:600;color:var(--navyink);font-size:14px}
+details p{margin:0;padding:0 14px 10px}
+/* modo lista */
+.lista .grade{display:block;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--card)}
+.lista article.card{display:block;border:0;border-radius:0;box-shadow:none}
+.lista article.card+article.card{border-top:1px solid var(--line)}
+.lista .fig,.lista details{display:none}
+.lista .txt{display:grid;grid-template-columns:minmax(0,15em) minmax(0,1fr) auto;align-items:center;gap:4px 14px;padding:8px 14px}
+.lista .txt h3{font-size:16px}
+.lista .tags span:not(.lg){display:none}
+.lista .rod{display:none}
+@media(max-width:700px){.lista .txt{grid-template-columns:minmax(0,1fr)}.indice .un{min-width:0;flex-basis:100%}}
+@media(max-width:420px){article.card{grid-template-columns:84px minmax(0,1fr)}}
+footer{max-width:1180px;margin:auto;padding:0 max(4vw,16px) 32px;color:var(--mute);font-size:15px}
+@media(prefers-reduced-motion:reduce){article.card{transition:none}}
 </style>
 </head>
 <body>
@@ -41,76 +75,110 @@ footer{max-width:1100px;margin:auto;padding:0 max(5vw,18px) 32px;color:var(--mut
   <p>PUC Minas · Prof. Rodrigo Richard Gomes. Escolha um simulador para acompanhar, passo a passo, o código visto em aula.</p>
 </header>
 <main>
-  <h2>Simuladores disponíveis</h2>
-  <div class="grade" id="grade"></div>
+  <nav class="indice" aria-label="Índice dos simuladores">
+    <div class="topo"><span><b id="total"></b> organizados pela ordem da disciplina</span>
+      <div class="seg" role="group" aria-label="Forma de exibição"><button type="button" data-v="cartoes">Cartões</button><button type="button" data-v="lista">Lista</button></div></div>
+    <div id="indice"></div>
+  </nav>
+  <div id="unidades"></div>
 </main>
 <footer>Algoritmos e Estruturas de Dados · PUC Minas</footer>
 <script>
 {
 // Para acrescentar um simulador, copie um item desta lista e ajuste os campos.
-// "arquivo" é o caminho do .html em relação a este main.html.
+// "unidade" decide o grupo (veja UNIDADES); "resumo" é a linha curta do card;
+// "descricao" aparece em "Ver detalhes"; "arquivo" é o caminho do .html em relação a este index.html.
+const UNIDADES = ['Introdução à programação', 'Recursão e ordenação', 'Estruturas encadeadas', 'Árvores', 'Tabelas hash'];
+
 const SIMULADORES = [
   {
     titulo: 'Memória e CPU: variáveis por dentro',
+    unidade: 'Introdução à programação',
+    resumo: 'O que acontece na memória e na CPU quando uma variável é declarada e recebe um valor.',
+    linguagens: 'C · C++ · Java · C#',
     descricao: 'O que acontece quando uma variável é declarada e recebe um valor, em C, C++, Java ou C#: a memória byte a byte com os endereços, cada variável contornada sobre os seus bytes, alinhamento, lixo de memória, little/big-endian, e a CPU buscando valores e literais nos registradores, calculando na ULA e devolvendo o resultado para a memória ou para a saída. Valores em binário, decimal ou hexadecimal; exemplos prontos (overflow, divisão inteira, conversões, complemento de dois) e editor para escrever o seu programa.',
     arquivo: 'simulador-memoria.html',
-    tags: ['introdução à programação', 'C · C++ · Java · C#', 'memória e CPU'],
+    tags: ['memória e CPU'],
     figura: 'memoria'
   },
   {
     titulo: 'Vetores e matrizes por dentro',
+    unidade: 'Introdução à programação',
+    resumo: 'Vetores e matrizes com for, while e if: índices, bytes na memória, pilha e heap.',
+    linguagens: 'C · C++ · Java · C#',
     descricao: 'Vetores e matrizes em C, C++, Java ou C#, com for, while e if: o vetor como caixas com os índices i e j percorrendo, e os mesmos elementos byte a byte na memória. A pilha e o heap aparecem separados: em C o vetor fica inteiro na pilha; em Java e C# a pilha guarda a referência e o objeto (cabeçalho, length e elementos) fica no heap. A CPU calcula o endereço de cada elemento, confere os limites em Java/C# e mostra o que acontece num acesso fora do vetor. Matrizes row-major, vetor de vetores em Java e int[,] × int[][] em C#.',
     arquivo: 'simulador-vetores.html',
-    tags: ['introdução à programação', 'C · C++ · Java · C#', 'pilha e heap'],
+    tags: ['pilha e heap'],
     figura: 'vetores'
   },
   {
     titulo: 'Recursão',
+    unidade: 'Recursão e ordenação',
+    resumo: 'Quinze algoritmos recursivos com a pilha de registros de ativação e a árvore de recursão.',
+    linguagens: 'C · C++ · Java · C#',
     descricao: 'Funções recursivas linha a linha, em C, C++, Java ou C#: fatorial, potência (comum e rápida), Fibonacci, MDC, escrever antes ou depois da chamada, escrever um vetor na ordem dos índices ou invertida, soma, maior, pesquisa e contagem em vetor, busca binária, palíndromo e Torres de Hanói. Mostra a pilha de registros de ativação (parâmetros, variáveis locais, valores recebidos e para onde cada chamada volta), a árvore de recursão com os valores devolvidos, a expressão sendo montada na ida e resolvida na volta, contadores de chamadas e de profundidade, casos de melhor e pior caso e perguntas para pensar durante a execução.',
     arquivo: 'simulador-recursao.html',
-    tags: ['recursão', 'C · C++ · Java · C#', 'pilha de execução'],
+    tags: ['pilha de execução'],
     figura: 'recursao'
   },
   {
-    titulo: 'Árvore Binária de Pesquisa',
-    descricao: 'Inserção, pesquisa, remoção, caminhamentos, mínimo e máximo, com o código da classe ArvoreBinaria, a pilha de execução e as referências desenhadas.',
-    arquivo: 'simulador-abp.html',
-    tags: ['Unidade VII', 'C#', 'recursão'],
-    figura: 'abp'
-  },
-  {
-    titulo: 'Fila encadeada (CFila)',
-    descricao: 'Teste de mesa de um programa que usa a CFila<int>: Enfileira, Desenfileira, Peek, Contem e foreach, com a pilha de execução, o heap, a célula cabeça e perguntas para pensar durante a execução.',
-    arquivo: 'simulador-fila.html',
-    tags: ['estruturas encadeadas', 'C#', 'fila'],
-    figura: 'fila'
-  },
-  {
     titulo: 'Quicksort',
+    unidade: 'Recursão e ordenação',
+    resumo: 'O Quicksort linha a linha, com três partições, cinco escolhas de pivô e a árvore de recursão.',
+    linguagens: 'C · Java · C# · Python',
     descricao: 'O Quicksort linha a linha, em C, Java, C# ou Python, com partição de Hoare, Lomuto ou Sedgewick e escolha do tamanho e da ordem inicial do vetor e do pivô (meio, primeiro, último, mediana de três ou aleatório): o vetor com i, j, esq e dir, as comparações com o pivô, as trocas animadas, a pilha de chamadas e a árvore de recursão.',
     arquivo: 'simulador-quicksort.html',
-    tags: ['ordenação', 'C · Java · C# · Python', 'recursão'],
+    tags: ['ordenação', 'recursão'],
     figura: 'quick'
   },
   {
+    titulo: 'Fila encadeada (CFila)',
+    unidade: 'Estruturas encadeadas',
+    resumo: 'Teste de mesa de um programa que usa a CFila<int>, com pilha de execução, heap e célula cabeça.',
+    linguagens: 'C#',
+    descricao: 'Teste de mesa de um programa que usa a CFila<int>: Enfileira, Desenfileira, Peek, Contem e foreach, com a pilha de execução, o heap, a célula cabeça e perguntas para pensar durante a execução.',
+    arquivo: 'simulador-fila.html',
+    tags: ['fila'],
+    figura: 'fila'
+  },
+  {
+    titulo: 'Árvore Binária de Pesquisa',
+    unidade: 'Árvores',
+    resumo: 'Inserção, pesquisa, remoção e caminhamentos, com a pilha de execução e as referências.',
+    linguagens: 'C#',
+    descricao: 'Inserção, pesquisa, remoção, caminhamentos, mínimo e máximo, com o código da classe ArvoreBinaria, a pilha de execução e as referências desenhadas.',
+    arquivo: 'simulador-abp.html',
+    tags: ['Unidade VII', 'recursão'],
+    figura: 'abp'
+  },
+  {
     titulo: 'Árvore AVL',
+    unidade: 'Árvores',
+    resumo: 'Inserção, remoção e pesquisa com fatores de balanceamento e as rotações acontecendo na tela.',
+    linguagens: 'C · C++ · Java · C#',
     descricao: 'Inserção, remoção e pesquisa numa AVL, em C, C++, Java ou C#: a altura e o fator de balanceamento de cada nó, o Balancear conferindo cada nó na volta da recursão, as rotações simples e duplas acontecendo na tela, com o nome de cada rotação e o motivo de ela ser aplicada, a pilha de execução e quem recebe cada retorno. O fator pode ser calculado como altura(esq) − altura(dir) ou o contrário. Inclui casos prontos para cada tipo de rotação.',
     arquivo: 'simulador-avl.html',
-    tags: ['árvores balanceadas', 'C · C++ · Java · C#', 'rotações'],
+    tags: ['rotações'],
     figura: 'avl'
   },
   {
     titulo: 'AVL no quadro',
+    unidade: 'Árvores',
+    resumo: 'As rotações desenhadas como no quadro, com os FBs verificados de baixo para cima.',
+    linguagens: '',
     descricao: 'As rotações desenhadas como no quadro em aula: nós em giz, fatores de balanceamento e setas em vermelho. A cada inserção ou remoção, mostra a verificação dos FBs de baixo para cima, para que lado o nó desbalanceado pende, qual rotação é escolhida e por quê (linha reta ou joelho), e a rotação acontecendo em sentido horário ou anti-horário, passo a passo. Inclui os quatro casos das anotações e os exemplos da apostila.',
     arquivo: 'simulador-avl-quadro.html',
-    tags: ['árvores balanceadas', 'fator de balanceamento', 'rotações passo a passo'],
+    tags: ['fator de balanceamento', 'rotações passo a passo'],
     figura: 'avl'
   },
   {
     titulo: 'Tabela Hash',
+    unidade: 'Tabelas hash',
+    resumo: 'Área de reserva, rehash e lista encadeada para tratar colisões, com o fator de carga.',
+    linguagens: 'C# · Java',
     descricao: 'As técnicas de tratamento de colisões da Unidade VII: hash direta com área de reserva, hash direta com rehash e hash indireta com lista encadeada, em C# ou Java. Mostra a posição examinada (livre ou ocupada), o contador de comparações com x, o fator de carga e os exemplos dos slides prontos para executar.',
     arquivo: 'simulador-hash.html',
-    tags: ['Unidade VII', 'C# · Java', 'colisões'],
+    tags: ['Unidade VII', 'colisões'],
     figura: 'hash'
   }
 ];
@@ -227,16 +295,36 @@ const FIGURAS = {
 };
 
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-document.getElementById('grade').innerHTML = SIMULADORES.map(s => `
-  <a class="card" href="${esc(s.arquivo)}">
-    <div class="fig">${FIGURAS[s.figura] || ''}</div>
-    <div class="txt">
-      <h3>${esc(s.titulo)}</h3>
-      <p>${esc(s.descricao)}</p>
-      <div class="tags">${s.tags.map(t => `<span>${esc(t)}</span>`).join('')}</div>
-      <span class="abrir">Abrir simulador →</span>
+const ancora = s => s.arquivo.replace(/\.html$/, '');
+const grupos = UNIDADES.map(u => [u, SIMULADORES.filter(s => s.unidade === u)])
+  .concat([['Outros', SIMULADORES.filter(s => !UNIDADES.includes(s.unidade))]]).filter(([, l]) => l.length);
+document.getElementById('total').textContent = `${SIMULADORES.length} simuladores`;
+document.getElementById('indice').innerHTML = grupos.map(([u, l]) =>
+  `<div class="linha"><span class="un">${esc(u)}</span>${l.map(s => `<a href="#${ancora(s)}">${esc(s.titulo)}</a>`).join('')}</div>`).join('');
+document.getElementById('unidades').innerHTML = grupos.map(([u, l], q) => `
+  <section class="un" aria-labelledby="u${q}">
+    <h2 id="u${q}">${esc(u)} <small>${l.length} simulador${l.length > 1 ? 'es' : ''}</small></h2>
+    <div class="grade">${l.map(s => `
+      <article class="card" id="${ancora(s)}">
+        <a class="fig" href="${esc(s.arquivo)}" tabindex="-1" aria-hidden="true">${FIGURAS[s.figura] || ''}</a>
+        <div class="txt">
+          <h3><a href="${esc(s.arquivo)}">${esc(s.titulo)}</a></h3>
+          <p>${esc(s.resumo)}</p>
+          <div class="tags">${s.linguagens ? `<span class="lg">${esc(s.linguagens)}</span>` : ''}${s.tags.map(t => `<span>${esc(t)}</span>`).join('')}</div>
+          <div class="rod"><a href="${esc(s.arquivo)}">Abrir simulador →</a></div>
+        </div>
+        <details><summary>Ver detalhes</summary><p>${esc(s.descricao)}</p></details>
+      </article>`).join('')}
     </div>
-  </a>`).join('');
+  </section>`).join('');
+const modo = v => {
+  document.getElementById('unidades').classList.toggle('lista', v === 'lista');
+  document.querySelectorAll('.seg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === v));
+  try { localStorage.setItem('idxModo', v); } catch (e) { }
+};
+document.querySelectorAll('.seg button').forEach(b => b.onclick = () => modo(b.dataset.v));
+let m0 = 'cartoes'; try { if (localStorage.getItem('idxModo') === 'lista') m0 = 'lista'; } catch (e) { }
+modo(m0);
 }
 </script>
 </body>
