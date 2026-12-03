@@ -150,6 +150,9 @@ footer{max-width:1500px;margin:auto;padding:0 max(3vw,14px) 28px;color:var(--mut
 @media(max-width:600px){.player{position:static}}
 @media(max-width:1000px){.palco{grid-template-columns:minmax(0,1fr)}.codigo{max-height:420px}}
 @media(prefers-reduced-motion:reduce){svg .muda,svg .nova{animation:none}}
+
+/* sem ligaduras: != e <= aparecem como no teclado, não como ≠ e ≤ */
+code,kbd,pre,.codigo,.console,svg text,input,textarea{font-variant-ligatures:none;font-feature-settings:"liga" 0,"calt" 0}
 </style>
 </head>
 <body>

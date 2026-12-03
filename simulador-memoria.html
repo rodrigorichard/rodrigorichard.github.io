@@ -136,6 +136,9 @@ details li{margin:3px 0}
 #perr{color:var(--bad);font-size:14.5px;margin-top:8px;min-height:1.2em}
 @media(prefers-reduced-motion:reduce){.flash,.vb.appear,.pulse{animation:none}}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em;text-align:start;white-space:normal}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;color:var(--mute)}h1{font-size:26px}.ctl .lbl{display:none}.maddr{width:52px;font-size:11px}}
+
+/* sem ligaduras: != e <= aparecem como no teclado, não como ≠ e ≤ */
+code,kbd,pre,.codigo,.console,svg text,input,textarea{font-variant-ligatures:none;font-feature-settings:"liga" 0,"calt" 0}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>

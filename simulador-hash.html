@@ -101,6 +101,9 @@ details pre{margin:0;max-height:none;border-top:1px solid var(--line)}
 @media(max-width:600px){.grp+.grp{border-left:0;padding-left:0}pre.cod{font-size:12.5px}}
 @media(max-width:600px){.player{position:static}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* sem ligaduras: != e <= aparecem como no teclado, não como ≠ e ≤ */
+code,kbd,pre,.codigo,.console,svg text,input,textarea{font-variant-ligatures:none;font-feature-settings:"liga" 0,"calt" 0}
 </style>
 </head>
 <body>
