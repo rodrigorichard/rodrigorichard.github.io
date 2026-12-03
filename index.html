@@ -10,7 +10,8 @@
 :root{color-scheme:light dark;
  --bg:light-dark(#f6f7f9,#0e1522);--card:light-dark(#fff,#16202f);--ink:light-dark(#18202b,#e6ebf2);--mute:light-dark(#5b6573,#9aa6b6);
  --navy:#0b2d5b;--navyink:light-dark(#0b2d5b,#a9c3e8);--gold:#c9a227;--line:light-dark(#d9dfe8,#2a3647);
- --no:light-dark(#e8eef7,#1d2c44);--noborda:light-dark(#0b2d5b,#7fa3d6);--lar:#d9822b;--larcl:light-dark(#fcebd9,#3a2a16)}
+ --no:light-dark(#e8eef7,#1d2c44);--noborda:light-dark(#0b2d5b,#7fa3d6);--lar:#d9822b;--larcl:light-dark(#fcebd9,#3a2a16);
+ --verde:light-dark(#2e7d4f,#6fcf97);--verdecl:light-dark(#dff2e6,#173323);--roxo:light-dark(#6b3fa0,#b48fe0);--roxocl:light-dark(#eee6f7,#2a1f3a);--verm:light-dark(#b3261e,#f28b82);--vermcl:light-dark(#fcedec,#3b1a18)}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 "Source Sans 3",system-ui,sans-serif}
 header{background:var(--navy);color:#fff;border-bottom:4px solid var(--gold);padding:24px max(5vw,18px)}
@@ -88,7 +89,7 @@ footer{max-width:1180px;margin:auto;padding:0 max(4vw,16px) 32px;color:var(--mut
 // Para acrescentar um simulador, copie um item desta lista e ajuste os campos.
 // "unidade" decide o grupo (veja UNIDADES); "resumo" é a linha curta do card;
 // "descricao" aparece em "Ver detalhes"; "arquivo" é o caminho do .html em relação a este index.html.
-const UNIDADES = ['Introdução à programação', 'Recursão e ordenação', 'Estruturas encadeadas', 'Árvores', 'Tabelas hash'];
+const UNIDADES = ['Introdução à programação', 'Orientação a objetos em C++', 'Recursão e ordenação', 'Estruturas encadeadas', 'Árvores', 'Tabelas hash'];
 
 const SIMULADORES = [
   {
@@ -110,6 +111,56 @@ const SIMULADORES = [
     arquivo: 'simulador-vetores.html',
     tags: ['pilha e heap'],
     figura: 'vetores'
+  },
+  {
+    titulo: 'Ponteiros e passagem de parâmetros',
+    unidade: 'Introdução à programação',
+    resumo: 'Endereços, & e *, p + 1, troca por valor × por endereço e referência em C++, com setas na memória.',
+    linguagens: 'C · C++',
+    descricao: 'Ponteiros linha a linha, em C ou C++: cada variável com o seu endereço e cada ponteiro desenhado como uma seta até a variável apontada. Seis exemplos: declarar e usar um ponteiro (& e *), ponteiros e vetores (p + 1 e *(v + i)), a troca errada (por valor) ao lado da troca correta (por endereço), parâmetros de saída para devolver dois resultados (e por que o scanf leva &), referências em C++ (int &) e o erro do ponteiro não inicializado comparado com NULL. Mostra os registros de ativação da main e da função chamada, as linhas que esperam o retorno e perguntas para pensar durante a execução.',
+    arquivo: 'simulador-ponteiros.html',
+    tags: ['ponteiros', 'passagem de parâmetros'],
+    figura: 'ponteiros'
+  },
+  {
+    titulo: 'Strings em C',
+    unidade: 'Introdução à programação',
+    resumo: "Vetores de char terminados em '\\0', strlen, strcpy, strcat, strcmp e os erros mais comuns, byte a byte.",
+    linguagens: 'C',
+    descricao: "A string como ela é na memória: um vetor de char, um byte por caractere, até o '\\0'. Seis exemplos: a anatomia de uma string (sizeof × strlen e o que acontece ao apagar o '\\0'), uma versão própria de strlen, strcpy, strcat e strcmp caractere a caractere, o estouro de um vetor pequeno demais escrevendo em cima de outra variável, o == que compara endereços e não textos, e o '\\n' que o scanf deixa no buffer de entrada e atrapalha o fgets.",
+    arquivo: 'simulador-strings.html',
+    tags: ["'\\0'", 'string.h'],
+    figura: 'strings'
+  },
+  {
+    titulo: 'Objetos na memória',
+    unidade: 'Orientação a objetos em C++',
+    resumo: 'Classes, objetos, o ponteiro this, construtores com lista de inicialização, encapsulamento e new/delete.',
+    linguagens: 'C++',
+    descricao: 'Cada objeto como um bloco de atributos na memória e o this como uma seta para o objeto da chamada atual. Quatro exemplos com a classe Hora: dois objetos chamando o mesmo método (o this muda), construtores padrão e com parâmetros executando a lista de inicialização atributo por atributo, encapsulamento com atributos private e setters que recusam valores inválidos (com o construtor reaproveitando os setters), e um objeto criado no heap com new, acessado com -> e liberado com delete.',
+    arquivo: 'simulador-objetos.html',
+    tags: ['classes', 'this', 'construtores'],
+    figura: 'objetos'
+  },
+  {
+    titulo: 'Herança e polimorfismo',
+    unidade: 'Orientação a objetos em C++',
+    resumo: 'A parte base dentro do objeto derivado, a ordem de construção, virtual e a tabela de métodos virtuais.',
+    linguagens: 'C++',
+    descricao: 'Por que uma chamada virtual chega à versão certa. Quatro exemplos: um Retangulo com a parte Forma dentro dele, mostrando a ordem de construção (base → derivada) e de destruição (derivada → base); a mesma chamada com e sem virtual, seguindo o vptr do objeto até a vtable da sua classe; um vetor de Forma * em que a mesma linha executa Retangulo::area e Circulo::area; e o fatiamento de um objeto passado por valor, comparado com a passagem por referência.',
+    arquivo: 'simulador-heranca.html',
+    tags: ['virtual', 'vtable'],
+    figura: 'heranca'
+  },
+  {
+    titulo: 'Exceções',
+    unidade: 'Orientação a objetos em C++',
+    resumo: 'throw, try e catch: a exceção desempilhando a pilha de chamadas até o catch compatível.',
+    linguagens: 'C++',
+    descricao: 'A mesma pilha de chamadas da recursão, agora desempilhada de uma vez por uma exceção. Cinco exemplos: o throw abandonando três funções até o catch da main (e as linhas que nunca executam), uma conta bancária com exceção própria derivada de runtime_error e vários catch, o catch geral escrito antes do específico, um construtor que lança e o objeto que nunca chega a existir, e uma exceção não capturada que encerra o programa com std::terminate.',
+    arquivo: 'simulador-excecoes.html',
+    tags: ['try/catch', 'pilha de execução'],
+    figura: 'excecoes'
   },
   {
     titulo: 'Recursão',
@@ -184,6 +235,71 @@ const SIMULADORES = [
 ];
 
 const FIGURAS = {
+  ponteiros: `<svg viewBox="0 0 280 150" role="img" aria-label="Ponteiro p com uma seta até a variável x">
+    <defs><marker id="pm" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--lar)"/></marker></defs>
+    <g font-family="JetBrains Mono,monospace">
+      <text x="24" y="44" font-size="13" fill="var(--mute)">int</text><text x="64" y="44" font-size="14" font-weight="700" fill="var(--ink)">x</text>
+      <rect x="96" y="24" width="64" height="30" rx="5" fill="var(--no)" stroke="var(--noborda)" stroke-width="2"/>
+      <text x="128" y="45" text-anchor="middle" font-size="15" font-weight="700" fill="var(--ink)">25</text>
+      <text x="170" y="44" font-size="10" fill="var(--roxo, #6b3fa0)">0x7FFE1C</text>
+      <text x="18" y="114" font-size="13" fill="var(--mute)">int *</text><text x="64" y="114" font-size="14" font-weight="700" fill="var(--ink)">p</text>
+      <rect x="96" y="94" width="96" height="30" rx="5" fill="var(--larcl)" stroke="var(--lar)" stroke-width="2.2"/>
+      <text x="104" y="114" font-size="11" fill="var(--roxo, #6b3fa0)">0x7FFE1C</text>
+      <circle cx="182" cy="109" r="4" fill="var(--lar)"/>
+    </g>
+    <path d="M182 109H236V39H164" fill="none" stroke="var(--lar)" stroke-width="2.4" marker-end="url(#pm)"/>
+    <text x="244" y="78" font-family="JetBrains Mono,monospace" font-size="13" font-weight="700" fill="var(--lar)">*p</text>
+  </svg>`,
+  strings: `<svg viewBox="0 0 280 150" role="img" aria-label="Vetor de char com as letras de Ana e o terminador barra zero">
+    <g font-family="JetBrains Mono,monospace" text-anchor="middle">
+      ${["'A'","'n'","'a'","'\\0'",'?','?'].map((v,k)=>`<rect x="${22+k*40}" y="54" width="38" height="34" rx="4" fill="${k===3?'var(--roxocl, #eee6f7)':k>3?'var(--line)':'var(--no)'}" stroke="${k===3?'var(--roxo, #6b3fa0)':'var(--noborda)'}" stroke-width="${k===3?2.4:1.6}"/>
+        <text x="${41+k*40}" y="76" font-size="13" font-weight="700" fill="${k===3?'var(--roxo, #6b3fa0)':k>3?'var(--mute)':'var(--ink)'}">${v}</text>
+        <text x="${41+k*40}" y="46" font-size="10" fill="var(--mute)">[${k}]</text>`).join('')}
+    </g>
+    <text x="22" y="26" font-family="JetBrains Mono,monospace" font-size="12" fill="var(--ink)">char nome[6] = "Ana";</text>
+    <text x="141" y="114" text-anchor="middle" font-family="Source Sans 3,sans-serif" font-weight="700" font-size="12" fill="var(--roxo, #6b3fa0)">fim da string</text>
+    <path d="M141 102V92" stroke="var(--roxo, #6b3fa0)" stroke-width="2"/>
+    <text x="22" y="138" font-family="JetBrains Mono,monospace" font-size="11" fill="var(--mute)">strlen = 3 · sizeof = 6</text>
+  </svg>`,
+  objetos: `<svg viewBox="0 0 280 150" role="img" aria-label="Objeto Hora com atributos h, m e s e o ponteiro this apontando para ele">
+    <defs><marker id="om" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--roxo, #6b3fa0)"/></marker></defs>
+    <rect x="16" y="12" width="150" height="106" rx="8" fill="var(--no)" stroke="var(--noborda)" stroke-width="2"/>
+    <text x="26" y="31" font-family="JetBrains Mono,monospace" font-size="12" font-weight="700" fill="var(--navyink)">Hora t</text>
+    <g font-family="JetBrains Mono,monospace">
+      ${[['h','9'],['m','30'],['s','0']].map(([n,v],k)=>`<text x="34" y="${58+k*26}" font-size="12" fill="var(--ink)">${n}</text>
+        <rect x="64" y="${42+k*26}" width="86" height="22" rx="4" fill="var(--card)" stroke="var(--noborda)" stroke-width="1.4"/>
+        <text x="107" y="${57+k*26}" text-anchor="middle" font-size="12" font-weight="700" fill="var(--ink)">${v}</text>`).join('')}
+    </g>
+    <rect x="186" y="104" width="78" height="28" rx="6" fill="var(--larcl)" stroke="var(--lar)" stroke-width="2"/>
+    <text x="225" y="123" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="13" font-weight="700" fill="var(--ink)">this</text>
+    <path d="M225 104C225 60 200 34 170 30" fill="none" stroke="var(--roxo, #6b3fa0)" stroke-width="2.2" stroke-dasharray="5 3" marker-end="url(#om)"/>
+  </svg>`,
+  heranca: `<svg viewBox="0 0 280 150" role="img" aria-label="Objeto derivado com a parte base e o vptr apontando para a vtable">
+    <defs><marker id="hm" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--verde)"/></marker></defs>
+    <rect x="10" y="12" width="140" height="122" rx="8" fill="var(--no)" stroke="var(--noborda)" stroke-width="2"/>
+    <text x="20" y="31" font-family="JetBrains Mono,monospace" font-size="12" font-weight="700" fill="var(--navyink)">Circulo c</text>
+    <rect x="18" y="40" width="124" height="44" rx="5" fill="none" stroke="var(--roxo, #6b3fa0)" stroke-width="1.6" stroke-dasharray="5 3"/>
+    <text x="26" y="54" font-family="Source Sans 3,sans-serif" font-size="10.5" font-weight="700" fill="var(--roxo, #6b3fa0)">parte Forma</text>
+    <text x="26" y="75" font-family="JetBrains Mono,monospace" font-size="11.5" fill="var(--ink)">vptr</text>
+    <circle cx="128" cy="71" r="4" fill="var(--verde)"/>
+    <text x="26" y="114" font-family="JetBrains Mono,monospace" font-size="11.5" fill="var(--ink)">raio  2.0</text>
+    <rect x="170" y="44" width="100" height="62" rx="6" fill="var(--verdecl)" stroke="var(--verde)" stroke-width="1.6"/>
+    <text x="178" y="62" font-family="Source Sans 3,sans-serif" font-size="11" font-weight="700" fill="var(--verde)">vtable Circulo</text>
+    <text x="178" y="84" font-family="JetBrains Mono,monospace" font-size="10.5" fill="var(--ink)">area →</text>
+    <text x="178" y="99" font-family="JetBrains Mono,monospace" font-size="10.5" fill="var(--ink)">Circulo::area</text>
+    <path d="M128 71C150 71 150 76 168 76" fill="none" stroke="var(--verde)" stroke-width="2.2" marker-end="url(#hm)"/>
+  </svg>`,
+  excecoes: `<svg viewBox="0 0 280 150" role="img" aria-label="Pilha de chamadas sendo desempilhada por uma exceção até o catch">
+    <g font-family="JetBrains Mono,monospace" font-size="12" font-weight="700">
+      <rect x="20" y="16" width="120" height="28" rx="6" fill="var(--card)" stroke="var(--verde)" stroke-width="2.2"/><text x="32" y="35" fill="var(--ink)">main · catch</text>
+      <rect x="20" y="54" width="120" height="28" rx="6" fill="var(--vermcl, #fcedec)" stroke="var(--verm, #b3261e)" stroke-width="2" stroke-dasharray="6 4"/><text x="32" y="73" fill="var(--ink)">b()</text>
+      <rect x="20" y="92" width="120" height="28" rx="6" fill="var(--vermcl, #fcedec)" stroke="var(--verm, #b3261e)" stroke-width="2" stroke-dasharray="6 4"/><text x="32" y="111" fill="var(--ink)">c() · throw</text>
+    </g>
+    <path d="M160 108C200 108 200 30 150 30" fill="none" stroke="var(--verm, #b3261e)" stroke-width="2.6" marker-end="url(#xm)"/>
+    <defs><marker id="xm" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--verm, #b3261e)"/></marker></defs>
+    <text x="206" y="74" font-family="Source Sans 3,sans-serif" font-size="22" fill="var(--verm, #b3261e)">⚡</text>
+    <text x="20" y="140" font-family="Source Sans 3,sans-serif" font-size="11.5" fill="var(--mute)">c2 e b2 nunca executam</text>
+  </svg>`,
   vetores: `<svg viewBox="0 0 280 150" role="img" aria-label="Vetor com índice i e a referência da pilha apontando para o objeto no heap">
     <defs><marker id="vm" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--lar)"/></marker></defs>
     <g font-family="JetBrains Mono,monospace" text-anchor="middle">
