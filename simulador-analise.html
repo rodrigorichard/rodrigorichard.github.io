@@ -1,0 +1,716 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script>try{const t=localStorage.getItem('temaSite');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
+<title>Contando operações</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: material de aula da PUC Minas, mesmo padrão dos outros simuladores do site.
+   IDEA: análise de algoritmos começa contando: quantas vezes a operação dominante executa em função de n.
+   PICTURE: o laço rodando linha a linha com o contador subindo, e ao lado o gráfico de f(n) para vários n, comparado com lg n, n, n lg n e n².
+   COLOUR and TYPE: azul-marinho e dourado do template; laranja para a linha e o ponto atuais; verde para a fórmula fechada.
+   LAYOUT: escolha do trecho e de n, player fixo, código à esquerda, variáveis, contadores e gráfico à direita. */
+:root{color-scheme:light dark;
+ --bg:light-dark(#f6f7f9,#0e1522);--card:light-dark(#fff,#16202f);--ink:light-dark(#18202b,#e6ebf2);--mute:light-dark(#5b6573,#9aa6b6);
+ --navy:#0b2d5b;--navyink:light-dark(#0b2d5b,#a9c3e8);--gold:#c9a227;--goldcl:light-dark(#fdf6dd,#2e2810);--line:light-dark(#d9dfe8,#2a3647);
+ --no:light-dark(#e8eef7,#1d2c44);--noborda:light-dark(#0b2d5b,#7fa3d6);
+ --lar:#d9822b;--larcl:light-dark(#fcebd9,#3a2a16);--verde:#2e7d4f;--verdecl:light-dark(#dff2e6,#173323);--verdeink:light-dark(#2e7d4f,#6fcf97);
+ --verm:#b3261e;--vermcl:light-dark(#fcedec,#3b1a18);--roxo:light-dark(#6b3fa0,#b48fe0);--roxocl:light-dark(#eee6f7,#2a1f3a);
+ --codebg:light-dark(#f3f5f8,#101826)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Source Sans 3",system-ui,sans-serif;overflow-x:clip}
+header{background:var(--navy);color:#fff;border-bottom:4px solid var(--gold);padding:14px max(3vw,14px)}
+header h1{margin:0;font-size:clamp(22px,3vw,30px);line-height:1.1}
+header p{margin:4px 0 0;color:#c8d6ea;font-size:15px}
+header a{color:#fff}
+main{padding:14px max(3vw,14px) 40px;max-width:1500px;margin:auto}
+code{font-family:"JetBrains Mono",monospace;font-size:.9em}
+.ops{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.grp{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.grp+.grp{border-left:1px solid var(--line);padding-left:14px}
+.lb{font-size:14px;color:var(--mute)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{border:0;border-radius:0;min-width:56px}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed=true]{background:var(--navy);color:#fff}
+input[type=text]{font:15px "JetBrains Mono",monospace;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);min-height:40px}
+input.num{width:5.2em}input.vet{width:15em}input.txt{width:9em}
+input.erro{border-color:var(--verm);box-shadow:0 0 0 2px var(--vermcl)}
+button,select{font:600 15px "Source Sans 3",sans-serif;min-height:40px;padding:6px 12px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--navyink)}
+button.pri{background:var(--navy);color:#fff;border-color:var(--navy)}
+button.pri:hover{background:#123f7d}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:1px}
+button:disabled{opacity:.45;cursor:default}
+.dica{margin:6px 2px 0;font-size:14px;color:var(--mute)}
+.dica.erro{color:var(--verm);font-weight:600}
+.analise{margin-top:10px;padding:8px 12px;border-radius:8px;background:var(--goldcl);border-left:4px solid var(--gold);font-size:15px}
+.analise.pior{background:var(--vermcl);border-left-color:var(--verm)}
+.analise.melhor{background:var(--verdecl);border-left-color:var(--verde)}
+.player{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 12px;position:sticky;top:0;z-index:5;box-shadow:0 4px 14px rgba(11,45,91,.12)}
+.player input[type=range]{flex:1 1 200px;accent-color:var(--navy);min-height:40px}
+.cont{font:14px "JetBrains Mono",monospace;color:var(--mute);white-space:nowrap}
+.palco{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:14px;margin-top:14px;align-items:start}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.tit{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid var(--line);font-weight:700;color:var(--navyink);font-size:15px}
+.tit small{font-weight:400;color:var(--mute)}
+.tit button{min-height:32px;padding:2px 10px;font-size:13px}
+.sep{border-top:1px solid var(--line)}
+pre.cod{margin:0;padding:8px 0;background:var(--codebg);font:13.5px/1.65 "JetBrains Mono",monospace;overflow:auto}
+pre.cod div{padding:0 12px 0 10px;border-left:4px solid transparent;white-space:pre}
+pre.cod div.at{background:var(--larcl);border-left-color:var(--lar)}
+pre.cod div.esp{background:var(--no);border-left-color:var(--noborda)}
+pre.cod .n{display:inline-block;width:2.2em;color:var(--mute);opacity:.6;user-select:none}
+.kw{color:light-dark(#0b2d5b,#8fb5ec);font-weight:600}.nu{color:light-dark(#1750eb,#9ab8ff)}.st{color:light-dark(#8a4b0f,#e6b17a)}
+/* expressão e estrutura */
+.expr{margin:10px 12px 0;padding:8px 12px;border:1px dashed var(--noborda);border-radius:8px;font:600 15px/1.6 "JetBrains Mono",monospace;overflow-wrap:anywhere;background:var(--codebg)}
+.expr .rot{display:block;font:600 12px "Source Sans 3",sans-serif;color:var(--mute);margin-bottom:2px}
+.expr .v{color:var(--verdeink)}
+.vis{margin:10px 12px 0}
+.vis:empty{display:none}
+.vrow{display:flex;flex-wrap:wrap;gap:4px 4px;justify-content:center;padding-bottom:4px}
+.vc{display:flex;flex-direction:column;align-items:center;width:46px;transition:opacity .25s}
+.vc .ix{font:12px "JetBrains Mono",monospace;color:var(--mute)}
+.vc .bx{width:44px;height:38px;border:2px solid var(--noborda);border-radius:6px;background:var(--card);display:grid;place-items:center;font:700 16px "JetBrains Mono",monospace;transition:background .2s,border-color .2s}
+.vc.fora{opacity:.3}
+.vc.foco .bx{border-color:var(--lar);background:var(--larcl);box-shadow:0 0 0 3px var(--larcl)}
+.vc.ok .bx{border-color:var(--verde);background:var(--verdecl)}
+.vc.foco.ok .bx{box-shadow:0 0 0 3px var(--verdecl)}
+.vc .pt{min-height:34px;font:700 12px/1.15 "JetBrains Mono",monospace;color:var(--lar);text-align:center;white-space:nowrap}
+.vc .pt span{display:block}
+.vc .pt span.e{color:var(--navyink)}
+.vtit{font:600 13px "Source Sans 3",sans-serif;color:var(--mute);margin-bottom:4px}
+#hanoi{display:block;width:100%;max-width:520px;height:auto;margin:auto}
+.fibt{display:flex;flex-wrap:wrap;gap:4px;justify-content:center}
+.fibt div{border:1px solid var(--line);border-radius:6px;padding:2px 8px;text-align:center;font:13px "JetBrains Mono",monospace;min-width:62px}
+.fibt div b{display:block;font-size:18px}
+.fibt div.rep{border-color:var(--verm);background:var(--vermcl)}
+.fibt div.rep b{color:var(--verm)}
+.fibt div.at{border-color:var(--lar);box-shadow:0 0 0 2px var(--lar)}
+.nota{margin:10px 12px;padding:9px 12px;border-radius:8px;background:var(--larcl);border-left:4px solid var(--lar);min-height:46px}
+.nota.fim{background:var(--verdecl);border-left-color:var(--verde)}
+.pare{margin:0 12px 10px;border:2px solid var(--gold);border-radius:8px;padding:10px 12px;display:flex;flex-direction:column;gap:8px;background:light-dark(#fdf8e6,#2a2412)}
+.pare .titulo{font-weight:700;color:light-dark(#7a6110,#e6c55a);font-size:14px}
+.pare .resposta{border-top:1px dashed var(--line);padding-top:8px;margin:0}
+.pare p{margin:0}
+.pare button{align-self:flex-start}
+.baixo{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);border-top:1px solid var(--line)}
+.baixo>div{padding:8px 12px 12px}
+.baixo>div+div{border-left:1px solid var(--line)}
+h3{margin:0 0 6px;font:700 13px "Source Sans 3",sans-serif;color:var(--mute)}
+.fr{display:flex;flex-wrap:wrap;gap:5px;align-items:center;padding:4px 6px;margin-top:4px;border:1px solid var(--line);border-radius:6px;font:13px "JetBrains Mono",monospace;transition:background .2s}
+.fr.top{border-color:var(--lar);background:var(--larcl);border-width:2px}
+.fr.main{border-style:dashed}
+.fr .nm{flex:1 1 100%;color:var(--mute);font-size:12.5px;font-weight:700}
+.fr .nm small{font-weight:400;font-family:"Source Sans 3",sans-serif;font-size:12.5px;margin-left:6px}
+.fr.top .nm{color:var(--ink)}
+.c{border:1px solid var(--noborda);background:var(--card);padding:0 6px;border-radius:3px}
+.c i{font-style:normal;color:var(--mute)}
+.c.rc{border-style:dashed}
+.c.rt{border-color:var(--verde);background:var(--verdecl);color:var(--verdeink);font-weight:700}
+.cont3{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 12px;font-size:14px}
+.cont3 b{display:block;font:700 20px "JetBrains Mono",monospace;color:var(--navyink)}
+pre.tela{margin:4px 0 0;min-height:54px;max-height:170px;overflow:auto;padding:6px 10px;border-radius:6px;background:light-dark(#18202b,#060a12);color:#d6f5dd;font:13px/1.45 "JetBrains Mono",monospace}
+.arvbox{border-top:1px solid var(--line);padding:8px 12px 12px}
+.arvsc{overflow-x:auto}
+#arvRec{height:auto;display:block;margin:0 auto}
+.leg{display:flex;flex-wrap:wrap;gap:14px;font-size:14px;color:var(--mute);margin-top:10px;align-items:center}
+.leg span{display:inline-flex;align-items:center;gap:6px}
+.leg i{display:inline-block;width:16px;height:16px;border-radius:4px;border:2px solid}
+footer{max-width:1500px;margin:auto;padding:0 max(3vw,14px) 28px;color:var(--mute);font-size:14px}
+@media(max-width:1000px){.palco{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.player{position:static}.grp+.grp{border-left:0;padding-left:0}.baixo{grid-template-columns:minmax(0,1fr)}.baixo>div+div{border-left:0;border-top:1px solid var(--line)}input.vet{width:100%}.vc{width:36px}.vc .bx{width:34px;height:32px;font-size:14px}pre.cod{font-size:12.5px}}
+@media(prefers-reduced-motion:reduce){.vc,.vc .bx,.fr{transition:none}}
+
+/* sem ligaduras: != e <= aparecem como no teclado, não como ≠ e ≤ */
+code,kbd,pre,.codigo,.console,svg text,input,textarea{font-variant-ligatures:none;font-feature-settings:"liga" 0,"calt" 0}
+
+/* seletor de tema (automático, claro, escuro): a escolha vale para todas as páginas do site */
+header{position:relative}
+.tema{position:absolute;top:10px;right:max(3vw,14px);font:600 14px "Source Sans 3",system-ui,sans-serif;min-height:34px;padding:3px 12px;border-radius:8px;border:1px solid currentColor;background:transparent;color:inherit;cursor:pointer;opacity:.9;white-space:nowrap}
+.tema:hover{opacity:1;background:rgba(127,127,127,.18)}
+.tema:focus-visible{outline:3px solid #c9a227;outline-offset:2px}
+@media(min-width:701px){header h1{padding-right:8.5em}}
+@media(max-width:700px){.tema{position:static;margin-top:8px}}
+
+.cm{color:var(--mute);font-style:italic}
+.vc.ok .bx{border-color:var(--verde);background:var(--verdecl)}
+.vc.foco .bx{border-color:var(--lar);background:var(--larcl);box-shadow:0 0 0 3px var(--larcl)}
+.vc.roxo .bx{border-color:var(--roxo);background:var(--roxocl);box-shadow:none}
+.vc.vz .bx{border-style:dashed;opacity:.55}
+.nota.erro{background:var(--vermcl);border-left-color:var(--verm)}
+.painel{margin:10px 12px 0}
+.vtit{font:600 13px "Source Sans 3",sans-serif;color:var(--mute);margin-bottom:4px}
+.contg{display:flex;flex-wrap:wrap;gap:6px 22px;font-size:14px;margin:8px 12px 0}
+.contg b{display:block;font:700 20px "JetBrains Mono",monospace;color:var(--navyink)}
+.arvsc svg{height:auto;display:block;margin:0 auto}
+.vrow.mini{gap:3px}.vrow.mini .vc{width:38px}.vrow.mini .vc .bx{width:36px;font-size:14px}
+@media(max-width:600px){.vrow.mini .vc{width:30px}.vrow.mini .vc .bx{width:28px;height:30px;font-size:12px}.vrow.mini .vc .pt{font-size:10px}}
+
+.varsg{display:flex;flex-wrap:wrap;gap:6px}
+.var{border:2px solid var(--noborda);border-radius:6px;padding:2px 10px;font:600 14px "JetBrains Mono",monospace;background:var(--card);min-width:70px;text-align:center}
+.var i{display:block;font:600 12px "Source Sans 3",sans-serif;color:var(--mute);font-style:normal}
+.var.mud{border-color:var(--lar);background:var(--larcl)}
+.var.op{border-color:var(--verde)}
+#graf{max-width:100%}
+.formula{font:700 15px "JetBrains Mono",monospace;color:var(--verdeink)}
+
+</style>
+</head>
+<body>
+<header>
+  <h1>Contando operações</h1>
+  <p>Algoritmos e Estruturas de Dados · PUC Minas · introdução à análise de algoritmos: quantas vezes cada laço executa, em função de n, em C, C++, Java ou C# · <a href="index.html">todos os simuladores</a></p>
+<button type="button" class="tema" id="temaBtn" title="Mudar o tema: automático (segue o sistema), claro ou escuro"></button>
+<script>(() => {
+  const b = document.getElementById('temaBtn'), R = document.documentElement, O = ['auto', 'light', 'dark'];
+  const T = { auto: 'Tema: automático', light: 'Tema: claro', dark: 'Tema: escuro' };
+  let t = 'auto'; try { const s = localStorage.getItem('temaSite'); if (O.includes(s)) t = s; } catch (e) { }
+  const aplica = () => { if (t === 'auto') delete R.dataset.theme; else R.dataset.theme = t; b.textContent = T[t]; b.setAttribute('aria-label', T[t] + '. Clique para mudar.'); };
+  aplica();
+  b.onclick = () => { t = O[(O.indexOf(t) + 1) % 3]; try { localStorage.setItem('temaSite', t); } catch (e) { } aplica(); };
+  addEventListener('storage', ev => { if (ev.key === 'temaSite') { t = O.includes(ev.newValue) ? ev.newValue : 'auto'; aplica(); } });
+})();</script>
+</header>
+<main>
+  <div class="ops" role="group" aria-label="Opções">
+    <div class="grp"><span class="lb">Linguagem</span><div class="seg" id="langs" role="group" aria-label="Linguagem do código"></div></div>
+    <div class="grp"><label class="lb" for="trecho">Trecho</label><select id="trecho"></select></div>
+    <div class="grp"><label class="lb" for="inN">n</label><input type="text" id="inN" class="num" inputmode="numeric" autocomplete="off" aria-describedby="dicaEnt">
+      <span id="grpX"><label class="lb" for="inX">x procurado</label> <select id="inX"><option value="primeiro">o primeiro elemento (melhor caso)</option><option value="meio">um elemento do meio</option><option value="ausente">um valor que não está (pior caso)</option></select></span></div>
+    <div class="grp"><button type="button" class="pri" id="bExec">Simular</button></div>
+  </div>
+  <p class="dica" id="dicaEnt"></p>
+  <div class="analise" id="analise" aria-live="polite"></div>
+  <p class="dica">Na execução automática, o simulador para sozinho nos quadros <b>Pare e pense</b>. Use <b>←</b> e <b>→</b> para voltar e avançar.</p>
+  <div class="player" role="group" aria-label="Controle dos passos">
+    <button id="pIni" type="button" title="Primeiro passo" aria-label="Primeiro passo">⏮</button>
+    <button id="pAnt" type="button" title="Passo anterior (←)" aria-label="Passo anterior">◀</button>
+    <button id="pPlay" type="button" class="pri" title="Executar / pausar" aria-label="Executar ou pausar" style="min-width:150px">▶ Executar</button>
+    <button id="pPro" type="button" title="Próximo passo (→)" aria-label="Próximo passo">▶|</button>
+    <button id="pFim" type="button" title="Último passo" aria-label="Último passo">⏭</button>
+    <input type="range" id="barra" min="0" value="0" aria-label="Passo da execução">
+    <span class="cont" id="contador"></span>
+    <select id="modo" aria-label="Modo de execução"><option value="auto">Execução automática</option><option value="manual">Um passo por clique</option></select>
+    <select id="vel" aria-label="Velocidade"><option value="2000">0,5×</option><option value="1100" selected>1×</option><option value="550">2×</option><option value="250">4×</option></select>
+  </div>
+  <div class="palco">
+    <section class="card" aria-label="Código">
+      <div class="tit"><span>Programa</span><small id="arq"></small></div>
+      <pre class="cod" id="codF"></pre>
+    </section>
+    <section class="card" aria-label="Execução">
+      <div class="tit"><span>Execução</span><small id="nomeT"></small></div>
+      <div class="painel"><div class="vtit">Variáveis</div><div id="vars" class="varsg"></div></div>
+      <div class="painel" id="boxVet"></div>
+      <div class="contg"><span id="rotOp">c (operação contada)<b id="kOp">0</b></span><span>testes de condição dos laços<b id="kTes">0</b></span><span>passos do simulador<b id="kPas">0</b></span></div>
+      <div class="nota" id="nota" aria-live="polite"></div>
+      <div class="pare" id="pare" hidden>
+        <span class="titulo">Pare e pense</span>
+        <p id="pareQ"></p>
+        <button id="pareBtn" type="button">Mostrar resposta</button>
+        <p class="resposta" id="pareR" hidden></p>
+      </div>
+      <div class="arvbox"><h3>Quantas vezes a operação executa, para cada n</h3><div class="arvsc"><svg id="graf" role="img" aria-label="Gráfico da contagem em função de n"></svg></div><p class="dica" id="legGraf"></p></div>
+    </section>
+  </div>
+  <div class="leg"><span><i style="background:var(--larcl);border-color:var(--lar)"></i>linha em execução · variável que acabou de mudar · ponto do n atual</span>
+    <span><i style="background:var(--card);border-color:var(--verde)"></i>contador c, a operação contada</span>
+    <span><i style="background:var(--verde);border-color:var(--verde)"></i>pontos medidos para outros n</span></div>
+</main>
+<footer>Algoritmos e Estruturas de Dados · PUC Minas · Prof. Rodrigo Richard Gomes · os códigos nas quatro linguagens foram compilados e testados</footer>
+<script>
+/* ===================== núcleo: código exibido e geração dos passos ===================== */
+
+const MARCA = /\s*⟨([^⟩]+)⟩\s*$/;
+function processa(txt) {
+  const linhas = [], ids = {};
+  txt.split('\n').forEach((l, n) => {
+    const mm = l.match(MARCA);
+    if (mm) { for (const id of mm[1].split(',')) (ids[id] = ids[id] || []).push(n); l = l.replace(MARCA, ''); }
+    linhas.push(l.replace(/\s+$/, ''));
+  });
+  return { linhas, ids };
+}
+function allman(txt) {
+  const out = [];
+  for (const l of txt.split('\n')) {
+    const m = l.match(/^(\s*)(\S.*?)\s*\{(\s*⟨[^⟩]+⟩)?\s*$/);
+    if (m && !/^\s*(\{|\}|=)/.test(m[2]) && !/[=(,]\s*$/.test(m[2])) { out.push(m[1] + m[2] + (m[3] ? m[3].trim() : '')); out.push(m[1] + '{'); }
+    else out.push(l);
+  }
+  return out.join('\n');
+}
+const cap = s => s[0].toUpperCase() + s.slice(1);
+const LANGS = { c: { nome: 'C', arq: 'main.c' }, cpp: { nome: 'C++', arq: 'main.cpp' }, java: { nome: 'Java', arq: 'Main.java' }, cs: { nome: 'C#', arq: 'Program.cs' } };
+const TT = {
+  c: { st: '', BOOL: 'bool', VET: 'int v[]', NOVOVET: n => `int *aux = malloc(${n} * sizeof(int));`, LIBERA: 'free(aux);' },
+  cpp: { st: '', BOOL: 'bool', VET: 'int v[]', NOVOVET: n => `int *aux = new int[${n}];`, LIBERA: 'delete[] aux;' },
+  java: { st: 'static ', BOOL: 'boolean', VET: 'int[] v', NOVOVET: n => `int[] aux = new int[${n}];`, LIBERA: '' },
+  cs: { st: 'static ', BOOL: 'bool', VET: 'int[] v', NOVOVET: n => `int[] aux = new int[${n}];`, LIBERA: '' }
+};
+const PRI = { c: x => `printf("%d\\n", ${x});`, cpp: x => `cout << ${x} << endl;`, java: x => `System.out.println(${x});`, cs: x => `Console.WriteLine(${x});` };
+/* modelo -> linguagem: @ = início de assinatura; BOOL, VET; NOVOVET(n); LIBERA; PRINT(x); linhas vazias de LIBERA somem */
+function traduz(t, lang, fns) {
+  const L = TT[lang];
+  let s = t.replace(/^@/gm, L.st).replace(/\bBOOL\b/g, L.BOOL).replace(/\bVET\b/g, L.VET)
+    .replace(/NOVOVET\(([^)]*)\);/g, (m, n) => L.NOVOVET(n)).replace(/PRINT\(([^;]+)\);/g, (m, x) => PRI[lang](x));
+  s = s.split('\n').filter(l => !(l.includes('LIBERA;') && !L.LIBERA)).map(l => l.replace('LIBERA;', L.LIBERA)).join('\n');
+  if (lang === 'cs') { s = allman(s); for (const f of fns || []) s = s.replace(new RegExp('\\b' + f + '\\(', 'g'), cap(f) + '('); }
+  return s;
+}
+const decVet = (lang, v) => lang === 'c' || lang === 'cpp' ? `int v[] = { ${v.join(', ')} };\nint n = sizeof(v) / sizeof(v[0]);` : `int[] v = { ${v.join(', ')} };`;
+const tamVet = lang => ({ c: 'n', cpp: 'n', java: 'v.length', cs: 'v.Length' }[lang]);
+const escreveVet = lang => ({
+  c: 'for (int i = 0; i < n; i++)\n    printf("%d ", v[i]);\nprintf("\\n");',
+  cpp: 'for (int i = 0; i < n; i++)\n    cout << v[i] << " ";\ncout << endl;',
+  java: 'for (int i = 0; i < v.length; i++)\n    System.out.print(v[i] + " ");\nSystem.out.println();',
+  cs: 'for (int i = 0; i < v.Length; i++)\n    Console.Write(v[i] + " ");\nConsole.WriteLine();'
+}[lang]);
+function programa(lang, funcs, corpoMain, inc = {}) {
+  const ind = (t, s) => t.split('\n').map(l => l ? s + l : l).join('\n');
+  const F = funcs.length ? funcs.join('\n\n') + '\n\n' : '';
+  if (lang === 'c') return ['#include <stdio.h>', ...(inc.c || []).map(h => `#include <${h}>`)].join('\n') + `\n\n${F}int main(void) {\n${ind(corpoMain, '    ')}\n    return 0;\n}\n`;
+  if (lang === 'cpp') return ['#include <iostream>', ...(inc.cpp || []).map(h => `#include <${h}>`)].join('\n') + `\nusing namespace std;\n\n${F}int main() {\n${ind(corpoMain, '    ')}\n    return 0;\n}\n`;
+  if (lang === 'java') return `public class Main {\n${F ? ind(F, '    ') : ''}    public static void main(String[] args) {\n${ind(corpoMain, '        ')}\n    }\n}\n`;
+  return `using System;\n\nclass Program\n{\n${F ? ind(F, '    ') : ''}    static void Main()\n    {\n${ind(corpoMain, '        ')}\n    }\n}\n`;
+}
+function lerInt(txt, min, max, nome) {
+  const t = String(txt).trim();
+  if (!/^-?\d+$/.test(t)) return { erro: `${nome} deve ser um número inteiro.` };
+  const v = +t; if (v < min || v > max) return { erro: `${nome} deve estar entre ${min} e ${max}.` };
+  return { v };
+}
+function lerVet(txt, minT, maxT, minV, maxV) {
+  const p = String(txt).trim().split(/[\s,;]+/).filter(Boolean);
+  if (p.length < minT || p.length > maxT || p.some(x => !/^-?\d+$/.test(x) || +x < minV || +x > maxV))
+    return { erro: `Digite de ${minT} a ${maxT} inteiros entre ${minV} e ${maxV}, separados por espaço ou vírgula.` };
+  return { v: p.map(Number) };
+}
+const clone = o => JSON.parse(JSON.stringify(o));
+
+
+/* Cada trecho: modelo do código (⟨id⟩ nas linhas), limites de n, contagem rápida (para o gráfico) e simulação passo a passo. */
+const vetBusca = n => Array.from({ length: n }, (_, q) => 2 * q + 1);   // 1, 3, 5, ... (ordenado)
+const xBusca = (n, modo) => modo === 'primeiro' ? 1 : modo === 'meio' ? 2 * Math.floor((n - 1) / 2) + 1 : 2 * n;
+const lg = x => Math.log2(x);
+const TRECHOS = {
+  simples: {
+    nome: 'Um laço: n vezes', min: 0, max: 12, def: 8,
+    corpo: `int c = 0;⟨c0⟩
+for (int i = 0; i < n; i++)⟨f1⟩
+    c++;⟨op⟩`,
+    conta: n => n, formula: 'f(n) = n', classe: 'O(n)', curva: n => n,
+    texto: n => `O corpo executa uma vez para cada valor de i entre 0 e n − 1: <b>n vezes</b>. O teste <code>i < n</code> é feito n + 1 vezes (a última dá false). Para n = ${n}: c = ${n}. Crescimento <b>linear</b>, O(n): dobrar n dobra o trabalho.`,
+    simula(M, n) {
+      M.set('c', 0, 'c0', `<code>c</code> conta quantas vezes a operação <code>c++</code> é executada. Começa em 0.`);
+      M.laco('f1', 'i', 0, () => M.v.i < M.v.n, () => `i < n: ${M.v.i} < ${M.v.n}`, 'i++', () => M.v.i++, () => M.op());
+    },
+    pense: n => ({ p: `Para n = ${n}, quantas vezes <code>c++</code> vai executar? E o teste <code>i < n</code>?`, r: `<code>c++</code>: ${n} vezes. O teste: ${n + 1} vezes, porque o último teste (com i = ${n}) dá false e encerra o laço.` })
+  },
+  aninhado: {
+    nome: 'Dois laços aninhados: n × n', min: 0, max: 6, def: 4,
+    corpo: `int c = 0;⟨c0⟩
+for (int i = 0; i < n; i++)⟨f1⟩
+    for (int j = 0; j < n; j++)⟨f2⟩
+        c++;⟨op⟩`,
+    conta: n => n * n, formula: 'f(n) = n²', classe: 'O(n²)', curva: n => n * n,
+    texto: n => `Para <b>cada</b> valor de i, o laço de dentro executa n vezes: n × n = <b>n²</b>. Para n = ${n}: c = ${n * n}. Crescimento <b>quadrático</b>, O(n²): dobrar n multiplica o trabalho por 4.`,
+    simula(M, n) {
+      M.set('c', 0, 'c0', `<code>c</code> conta quantas vezes <code>c++</code> é executada.`);
+      M.laco('f1', 'i', 0, () => M.v.i < M.v.n, () => `i < n: ${M.v.i} < ${M.v.n}`, 'i++', () => M.v.i++, () =>
+        M.laco('f2', 'j', 0, () => M.v.j < M.v.n, () => `j < n: ${M.v.j} < ${M.v.n}`, 'j++', () => M.v.j++, () => M.op()));
+    },
+    pense: n => ({ p: `Para n = ${n}, quantas vezes <code>c++</code> vai executar? E se n fosse ${2 * n}?`, r: `${n * n} vezes (${n} × ${n}). Com n = ${2 * n} seriam ${4 * n * n}: <b>4 vezes mais</b>, porque n² cresce com o quadrado.` })
+  },
+  triangular: {
+    nome: 'Laço de dentro começa em i + 1', min: 0, max: 7, def: 5,
+    corpo: `int c = 0;⟨c0⟩
+for (int i = 0; i < n; i++)⟨f1⟩
+    for (int j = i + 1; j < n; j++)⟨f2⟩
+        c++;⟨op⟩`,
+    conta: n => n * (n - 1) / 2, formula: 'f(n) = n(n − 1)/2', classe: 'O(n²)', curva: n => n * (n - 1) / 2,
+    texto: n => `O laço de dentro executa n − 1 vezes, depois n − 2, …, 1, 0: (n − 1) + (n − 2) + … + 1 = <b>n(n − 1)/2</b>. Para n = ${n}: c = ${n * (n - 1) / 2}. É a metade de n², mas ainda <b>O(n²)</b>: constantes não mudam a classe. É a conta das comparações da ordenação por seleção.`,
+    simula(M, n) {
+      M.set('c', 0, 'c0', `<code>c</code> conta quantas vezes <code>c++</code> é executada.`);
+      M.laco('f1', 'i', 0, () => M.v.i < M.v.n, () => `i < n: ${M.v.i} < ${M.v.n}`, 'i++', () => M.v.i++, () =>
+        M.laco('f2', 'j', M.v.i + 1, () => M.v.j < M.v.n, () => `j < n: ${M.v.j} < ${M.v.n}`, 'j++', () => M.v.j++, () => M.op(), `j = i + 1 = ${M.v.i + 1}`));
+    },
+    pense: n => ({ p: `Quantas vezes o laço de dentro executa quando i = 0? E quando i = ${Math.max(n - 1, 0)}?`, r: `Com i = 0, j vai de 1 a ${n - 1}: ${Math.max(n - 1, 0)} vezes. Com i = ${Math.max(n - 1, 0)}, j começa em ${n} e o laço nem entra: 0 vezes. Somando ${Array.from({ length: n }, (_, q) => n - 1 - q).join(' + ')} = ${n * (n - 1) / 2}.` })
+  },
+  divide: {
+    nome: 'i dividido por 2 a cada volta', min: 1, max: 64, def: 16,
+    corpo: `int c = 0;⟨c0⟩
+for (int i = n; i > 1; i /= 2)⟨f1⟩
+    c++;⟨op⟩`,
+    conta: n => Math.floor(lg(n)), formula: 'f(n) = ⌊lg n⌋', classe: 'O(lg n)', curva: n => lg(n),
+    texto: n => `i começa em n e é dividido por 2 a cada volta, até chegar a 1: são <b>⌊lg n⌋</b> voltas (lg = logaritmo na base 2). Para n = ${n}: c = ${Math.floor(lg(n))}. Crescimento <b>logarítmico</b>, O(lg n): dobrar n acrescenta só <b>uma</b> volta. É o que acontece na busca binária.`,
+    simula(M, n) {
+      M.set('c', 0, 'c0', `<code>c</code> conta quantas vezes <code>c++</code> é executada.`);
+      M.laco('f1', 'i', n, () => M.v.i > 1, () => `i > 1: ${M.v.i} > 1`, 'i /= 2', () => { M.v.i = Math.floor(M.v.i / 2); }, () => M.op(), `i = n = ${n}`);
+    },
+    pense: n => ({ p: `Para n = ${n}, quantas voltas? E se n fosse ${2 * n}?`, r: `${Math.floor(lg(n))} voltas (${(() => { const l = []; let x = n; while (x > 1) { l.push(x); x = Math.floor(x / 2); } return l.join(' → ') || 'nenhuma'; })()}). Com n = ${2 * n}, seriam ${Math.floor(lg(2 * n))}: só uma a mais.` })
+  },
+  nlogn: {
+    nome: 'n vezes um laço logarítmico', min: 1, max: 8, def: 8,
+    corpo: `int c = 0;⟨c0⟩
+for (int i = 0; i < n; i++)⟨f1⟩
+    for (int j = 1; j < n; j *= 2)⟨f2⟩
+        c++;⟨op⟩`,
+    conta: n => n * Math.ceil(lg(n)), formula: 'f(n) = n · ⌈lg n⌉', classe: 'O(n lg n)', curva: n => n * lg(n),
+    texto: n => `O laço de dentro dobra j (1, 2, 4, …) enquanto j < n: ⌈lg n⌉ voltas. O de fora repete isso n vezes: <b>n · ⌈lg n⌉</b>. Para n = ${n}: c = ${n * Math.ceil(lg(n))}. Crescimento <b>n lg n</b>, a classe do Mergesort e do Heapsort: bem melhor que n², um pouco pior que n.`,
+    simula(M, n) {
+      M.set('c', 0, 'c0', `<code>c</code> conta quantas vezes <code>c++</code> é executada.`);
+      M.laco('f1', 'i', 0, () => M.v.i < M.v.n, () => `i < n: ${M.v.i} < ${M.v.n}`, 'i++', () => M.v.i++, () =>
+        M.laco('f2', 'j', 1, () => M.v.j < M.v.n, () => `j < n: ${M.v.j} < ${M.v.n}`, 'j *= 2', () => { M.v.j *= 2; }, () => M.op()));
+    },
+    pense: n => ({ p: `Quantas vezes o laço de dentro executa a cada volta do laço de fora, para n = ${n}?`, r: `${Math.ceil(lg(n))} vezes (j = ${(() => { const l = []; for (let j = 1; j < n; j *= 2) l.push(j); return l.join(', ') || 'nenhum valor'; })()}). Como o laço de fora dá ${n} voltas, c = ${n} × ${Math.ceil(lg(n))} = ${n * Math.ceil(lg(n))}.` })
+  },
+  cubico: {
+    nome: 'Três laços aninhados: n³', min: 0, max: 4, def: 3,
+    corpo: `int c = 0;⟨c0⟩
+for (int i = 0; i < n; i++)⟨f1⟩
+    for (int j = 0; j < n; j++)⟨f2⟩
+        for (int k = 0; k < n; k++)⟨f3⟩
+            c++;⟨op⟩`,
+    conta: n => n ** 3, formula: 'f(n) = n³', classe: 'O(n³)', curva: n => n ** 3,
+    texto: n => `Três laços de n voltas, um dentro do outro: <b>n³</b>. Para n = ${n}: c = ${n ** 3}. Crescimento <b>cúbico</b>: dobrar n multiplica o trabalho por 8. Com n = 1000 seriam um bilhão de operações.`,
+    simula(M, n) {
+      M.set('c', 0, 'c0', `<code>c</code> conta quantas vezes <code>c++</code> é executada.`);
+      M.laco('f1', 'i', 0, () => M.v.i < M.v.n, () => `i < n: ${M.v.i} < ${M.v.n}`, 'i++', () => M.v.i++, () =>
+        M.laco('f2', 'j', 0, () => M.v.j < M.v.n, () => `j < n: ${M.v.j} < ${M.v.n}`, 'j++', () => M.v.j++, () =>
+          M.laco('f3', 'k', 0, () => M.v.k < M.v.n, () => `k < n: ${M.v.k} < ${M.v.n}`, 'k++', () => M.v.k++, () => M.op())));
+    },
+    pense: n => ({ p: `Para n = ${n}, quantas vezes <code>c++</code>?`, r: `${n} × ${n} × ${n} = ${n ** 3}.` })
+  },
+  sequencial: {
+    nome: 'Pesquisa sequencial', min: 1, max: 12, def: 8, busca: true,
+    corpo: `int c = 0;⟨c0⟩
+int pos = -1;⟨p0⟩
+for (int i = 0; i < n; i++) {⟨f1⟩
+    c++;⟨op⟩
+    if (v[i] == x) {⟨if⟩
+        pos = i;⟨achou⟩
+        break;⟨brk⟩
+    }
+}`,
+    saidaExtra: 'pos',
+    conta: (n, modo) => modo === 'primeiro' ? 1 : modo === 'meio' ? Math.floor((n - 1) / 2) + 1 : n,
+    formula: 'pior caso: f(n) = n · melhor caso: f(n) = 1', classe: 'O(n)', curva: n => n,
+    texto: (n, modo) => `<code>c</code> conta as comparações <code>v[i] == x</code>. ${modo === 'primeiro' ? `<b>Melhor caso</b>: x é o primeiro elemento, 1 comparação, O(1).` : modo === 'ausente' ? `<b>Pior caso</b>: x não está no vetor, as n = ${n} comparações são feitas: O(n).` : `x está no meio: cerca de n/2 comparações; em média, uma pesquisa com sucesso faz (n + 1)/2.`} O <code>break</code> encerra o laço assim que acha. O gráfico mostra o caso escolhido para cada n.`,
+    simula(M, n, modo) {
+      M.set('c', 0, 'c0', `<code>c</code> vai contar as comparações de x com os elementos do vetor.`);
+      M.set('pos', -1, 'p0', `<code>pos = -1</code> significa "ainda não achou".`);
+      M.laco('f1', 'i', 0, () => M.v.i < M.v.n, () => `i < n: ${M.v.i} < ${M.v.n}`, 'i++', () => M.v.i++, () => {
+        M.op('uma comparação vai ser feita');
+        M.foco = [M.v.i];
+        const eq = M.vet[M.v.i] === M.v.x;
+        M.P('if', `<code>v[i] == x</code>? <code>v[${M.v.i}] = ${M.vet[M.v.i]} == ${M.v.x}</code>: <b>${eq}</b>.`);
+        if (eq) { M.ok = [M.v.i]; M.set('pos', M.v.i, 'achou', `Achou: <code>pos = ${M.v.i}</code>.`); M.P('brk', '<code>break</code>: sai do laço sem testar a condição de novo.'); return 'break'; }
+      });
+    },
+    pense: (n, modo) => ({ p: `Com o x escolhido, quantas comparações a pesquisa vai fazer neste vetor de ${n} elementos?`, r: `${modo === 'primeiro' ? 1 : modo === 'meio' ? Math.floor((n - 1) / 2) + 1 : n}. ${modo === 'ausente' ? 'Para concluir que x não está, é preciso comparar com <b>todos</b>.' : modo === 'primeiro' ? 'Acha logo na primeira posição.' : 'Acha na posição ' + Math.floor((n - 1) / 2) + '.'}` })
+  },
+  binaria: {
+    nome: 'Pesquisa binária (iterativa)', min: 1, max: 15, def: 15, busca: true,
+    corpo: `int c = 0;⟨c0⟩
+int esq = 0, dir = n - 1, pos = -1;⟨ini⟩
+while (esq <= dir) {⟨wh⟩
+    int meio = (esq + dir) / 2;⟨meio⟩
+    c++;⟨op⟩
+    if (v[meio] == x) {⟨if⟩
+        pos = meio;⟨achou⟩
+        break;⟨brk⟩
+    }
+    if (x < v[meio])⟨menor⟩
+        dir = meio - 1;⟨dir⟩
+    else
+        esq = meio + 1;⟨esq⟩
+}`,
+    saidaExtra: 'pos',
+    conta: (n, modo) => { const v = vetBusca(n), x = xBusca(n, modo); let e = 0, d = n - 1, c = 0; while (e <= d) { const m = (e + d) >> 1; c++; if (v[m] === x) break; if (x < v[m]) d = m - 1; else e = m + 1; } return c; },
+    formula: 'pior caso: f(n) = ⌊lg n⌋ + 1', classe: 'O(lg n)', curva: n => lg(n) + 1,
+    texto: (n, modo) => `<code>c</code> conta as voltas do <code>while</code>, cada uma com uma comparação de x com <code>v[meio]</code>. Cada volta descarta metade do trecho, então no <b>pior caso</b> são ⌊lg n⌋ + 1 = ${Math.floor(lg(n)) + 1} voltas para n = ${n}, contra ${n} da pesquisa sequencial. O vetor precisa estar <b>ordenado</b>.`,
+    simula(M, n) {
+      M.set('c', 0, 'c0', `<code>c</code> vai contar as voltas do laço (uma comparação de x com <code>v[meio]</code> por volta).`);
+      M.v.esq = 0; M.v.dir = n - 1; M.v.pos = -1; M.mud = ['esq', 'dir', 'pos'];
+      M.P('ini', `O trecho de busca começa sendo o vetor inteiro: <code>esq = 0</code>, <code>dir = ${n - 1}</code>.`);
+      for (;;) {
+        M.c.testes++;
+        const ok = M.v.esq <= M.v.dir;
+        M.fora = M.vet.map((_, q) => q).filter(q => q < M.v.esq || q > M.v.dir);
+        M.P('wh', `Teste: <code>esq <= dir: ${M.v.esq} <= ${M.v.dir}</code> é <b>${ok}</b>.` + (ok ? '' : ' O trecho ficou vazio: x não está no vetor.'));
+        if (!ok) break;
+        M.set('meio', (M.v.esq + M.v.dir) >> 1, 'meio', `<code>meio = (${M.v.esq} + ${M.v.dir}) / 2 = ${(M.v.esq + M.v.dir) >> 1}</code>.`);
+        M.foco = [M.v.meio];
+        M.op('uma comparação de x com v[meio] vai ser feita');
+        const eq = M.vet[M.v.meio] === M.v.x;
+        M.P('if', `<code>v[meio] == x</code>? <code>v[${M.v.meio}] = ${M.vet[M.v.meio]} == ${M.v.x}</code>: <b>${eq}</b>.`);
+        if (eq) { M.ok = [M.v.meio]; M.set('pos', M.v.meio, 'achou', `Achou: <code>pos = ${M.v.meio}</code>.`); M.P('brk', '<code>break</code>: sai do laço.'); break; }
+        const me = M.v.x < M.vet[M.v.meio];
+        M.P('menor', `<code>x < v[meio]</code>? <code>${M.v.x} < ${M.vet[M.v.meio]}</code>: <b>${me}</b>. ${me ? 'x só pode estar à esquerda.' : 'x só pode estar à direita.'}`);
+        if (me) M.set('dir', M.v.meio - 1, 'dir', `<code>dir = meio - 1 = ${M.v.meio - 1}</code>: descarta a metade da direita.`);
+        else M.set('esq', M.v.meio + 1, 'esq', `<code>esq = meio + 1 = ${M.v.meio + 1}</code>: descarta a metade da esquerda.`);
+        delete M.v.meio; M.foco = [];
+      }
+    },
+    pense: n => ({ p: `Num vetor de ${n} elementos, quantas voltas, no máximo, a pesquisa binária dá?`, r: `${Math.floor(lg(n)) + 1} (⌊lg ${n}⌋ + 1): o trecho cai de ${n} para ${(() => { const l = []; let x = n; while (x >= 1) { x = Math.floor(x / 2); l.push(x); } return l.join(', '); })()}. A sequencial poderia fazer ${n}.` })
+  }
+};
+const ORDEM_T = ['simples', 'aninhado', 'triangular', 'divide', 'nlogn', 'cubico', 'sequencial', 'binaria'];
+
+/* código de cada linguagem */
+function declaracoes(lang, T, n, modo) {
+  if (!T.busca) return `int n = ${n};⟨n⟩`;
+  const v = vetBusca(n), x = xBusca(n, modo);
+  const dec = lang === 'c' || lang === 'cpp' ? `int v[] = { ${v.join(', ')} };⟨n⟩\nint n = sizeof(v) / sizeof(v[0]);` : `${lang === 'java' ? 'int[] v' : 'int[] v'} = { ${v.join(', ')} };⟨n⟩\nint n = v.${lang === 'java' ? 'length' : 'Length'};`;
+  return dec + `\nint x = ${x};`;
+}
+function saida(lang, T) {
+  const L = [`PRINT(c);⟨fim⟩`]; if (T.saidaExtra) L.push(`PRINT(${T.saidaExtra});`);
+  return L.join('\n');
+}
+function codigo(chave, lang, n, modo) {
+  const T = TRECHOS[chave];
+  return traduz(declaracoes(lang, T, n, modo) + '\n' + T.corpo + '\n' + saida(lang, T), lang, []);
+}
+function programaT(chave, lang, n, modo) { return programa(lang, [], processa(codigo(chave, lang, n, modo)).linhas.join('\n')); }
+
+function simula(chave, n, modo) {
+  const T = TRECHOS[chave], passos = [];
+  const M = {
+    v: { n }, mud: [], c: { op: 0, testes: 0 }, foco: [], ok: [], fora: [], vet: T.busca ? vetBusca(n) : null, tela: [],
+    P(id, nota, extra = {}) {
+      passos.push({ id, nota, v: { ...M.v }, mud: M.mud.slice(), op: M.c.op, testes: M.c.testes, foco: M.foco.slice(), ok: M.ok.slice(), fora: M.fora.slice(), tela: M.tela.slice(), ...extra });
+      M.mud = [];
+    },
+    set(nome, val, id, nota, extra) { M.v[nome] = val; M.mud = [nome]; M.P(id, nota, extra); },
+    op(txt) { M.v.c++; M.c.op++; M.mud = ['c']; M.P('op', `<code>c++</code>: c = <b>${M.v.c}</b>` + (txt ? ` (${txt}).` : '.'), { opStep: true }); },
+    laco(id, nome, ini, cond, condS, incS, inc, corpo, iniS) {
+      M.v[nome] = ini; M.mud = [nome];
+      M.P(id, `<b>Inicialização</b> do laço: <code>${iniS || nome + ' = ' + ini}</code>.`);
+      for (;;) {
+        M.c.testes++;
+        const ok = cond();
+        M.P(id, `<b>Teste</b>: <code>${condS()}</code> é <b>${ok}</b>.` + (ok ? ' Executa o corpo.' : ' O laço termina.'));
+        if (!ok) break;
+        if (corpo() === 'break') { delete M.v[nome]; return 'break'; }
+        const antes = M.v[nome]; inc(); M.mud = [nome];
+        M.P(id, `<b>Atualização</b>: <code>${incS}</code>: ${nome} passa de ${antes} para ${M.v[nome]}.`);
+      }
+      delete M.v[nome];
+    }
+  };
+  if (T.busca) M.v.x = xBusca(n, modo);
+  M.P('n', T.busca ? `Vetor ordenado com n = ${n} elementos; vamos procurar <code>x = ${M.v.x}</code>.` : `O tamanho da entrada é <code>n = ${n}</code>. A pergunta da análise: quantas vezes a operação contada executa, em função de n?`, { q: T.pense(n, modo) });
+  T.simula(M, n, modo);
+  M.tela.push(M.v.c); if (T.saidaExtra) M.tela.push(M.v[T.saidaExtra]);
+  M.P('fim', `Fim: <code>c = ${M.v.c}</code>. ${T.formula.includes('pior') ? '' : `Pela fórmula, ${T.formula.replace('f(n)', 'f(' + n + ')')} = ${T.conta(n, modo)}.`}`, { final: true });
+  return { passos, c: M.v.c, tela: M.tela };
+}
+
+if (typeof module !== 'undefined') module.exports = { TRECHOS, ORDEM_T, simula, codigo, programaT, vetBusca, xBusca, processa, traduz, programa };
+
+/* ===================== interface ===================== */
+if (typeof document !== 'undefined') {
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+const KW = /\b(void|int|bool|boolean|char|const|string|String|static|if|else|while|for|return|break|sizeof|true|false|using|namespace|class|public|private|new|null|default|throw|var|delete|free|malloc|this|get|set|foreach|in)\b/g;
+const colore = l => {
+  const m = l.match(/^(.*?)(\/\/.*)$/);
+  const cod = m ? m[1] : l, com = m ? m[2] : '';
+  const partes = esc(cod).split(/(&quot;.*?&quot;|&#39;.&#39;)/);
+  return partes.map((t, q) => q % 2 ? `<span class="st">${t}</span>` : t.replace(KW, '<span class="kw">$1</span>').replace(/\b(\d+)\b/g, '<span class="nu">$1</span>')).join('') + (com ? `<span class="cm">${esc(com)}</span>` : '');
+};
+const guarda = (c, v) => { try { localStorage.setItem(PREFIXO + c, v); } catch (e) { } };
+const le = c => { try { return localStorage.getItem(PREFIXO + c); } catch (e) { return null; } };
+let passos = [], k = 0, timer = null, PAINEIS = {};
+/* PAINEIS: { chave: { el, proc } } — p.pane escolhe o painel da linha atual; p.esp = [[pane, id], ...] */
+function montaPaineis(lista) {
+  PAINEIS = {};
+  for (const [chave, elId, texto] of lista) {
+    const proc = processa(texto);
+    $(elId).innerHTML = proc.linhas.map((l, n) => `<div><span class="n">${n + 1}</span>${colore(l)}</div>`).join('');
+    PAINEIS[chave] = { el: $(elId), proc };
+  }
+}
+function rola(box, d) { if (!d) return; if (d.offsetTop < box.scrollTop || d.offsetTop > box.scrollTop + box.clientHeight - 30) box.scrollTop = d.offsetTop - box.clientHeight / 2; }
+function marcaCodigo(p) {
+  for (const [ch, P] of Object.entries(PAINEIS)) {
+    const at = new Set(ch === (p.pane || 'f') ? (P.proc.ids[p.id] || []) : []);
+    const esp = new Set((p.esp || []).filter(([pn]) => pn === ch).flatMap(([, id]) => P.proc.ids[id] || []));
+    const fs = P.el.children;
+    for (let n = 0; n < fs.length; n++) fs[n].className = at.has(n) ? 'at' : esp.has(n) ? 'esp' : '';
+    const prim = [...at][0]; if (prim != null) rola(P.el, fs[prim]);
+  }
+}
+const manual = () => $('modo').value === 'manual';
+function rotulo() { $('pPlay').textContent = manual() ? '▶ Executar passo' : timer ? '⏸ Pausar' : '▶ Executar'; $('pPlay').disabled = manual() && k >= passos.length - 1; $('vel').disabled = manual(); }
+function mostraComum(p) {
+  marcaCodigo(p);
+  $('nota').innerHTML = textoLang(p.nota); $('nota').className = 'nota' + (p.final ? ' fim' : '') + (p.erro ? ' erro' : '');
+  if (p.q) { $('pare').hidden = false; $('pareQ').innerHTML = textoLang(p.q.p); $('pareR').innerHTML = textoLang(p.q.r); $('pareR').hidden = true; $('pareBtn').hidden = false; }
+  else $('pare').hidden = true;
+  $('barra').max = passos.length - 1; $('barra').value = k;
+  $('contador').textContent = `${k + 1}/${passos.length}`;
+  $('pIni').disabled = $('pAnt').disabled = k === 0;
+  $('pPro').disabled = $('pFim').disabled = k === passos.length - 1;
+  rotulo();
+}
+function mostra() { const p = passos[k]; mostraComum(p); desenha(p); }
+function para() { clearInterval(timer); timer = null; rotulo(); }
+function toca() {
+  if (k >= passos.length - 1) k = 0;
+  timer = setInterval(() => { if (k < passos.length - 1) { k++; mostra(); if (passos[k].q) para(); } else para(); }, +$('vel').value);
+  rotulo();
+}
+function ir(n) { para(); k = Math.max(0, Math.min(passos.length - 1, n)); mostra(); }
+function ligaPlayer() {
+  $('pareBtn').onclick = () => { $('pareR').hidden = false; $('pareBtn').hidden = true; };
+  $('pPlay').onclick = () => { if (manual()) { if (k < passos.length - 1) { k++; mostra(); } } else timer ? para() : toca(); };
+  $('pAnt').onclick = () => ir(k - 1); $('pPro').onclick = () => ir(k + 1);
+  $('pIni').onclick = () => ir(0); $('pFim').onclick = () => ir(passos.length - 1);
+  $('barra').oninput = ev => ir(+ev.target.value);
+  $('vel').onchange = () => { if (timer) { para(); toca(); } };
+  $('modo').onchange = () => { para(); guarda('Modo', $('modo').value); };
+  { const mm = le('Modo'); if (mm === 'manual' || mm === 'auto') $('modo').value = mm; }
+  document.addEventListener('keydown', ev => {
+    const t = (ev.target.tagName || '').toLowerCase();
+    if (t === 'input' || t === 'select' || t === 'textarea') return;
+    if (ev.key === 'ArrowRight') { ev.preventDefault(); ir(k + 1); }
+    else if (ev.key === 'ArrowLeft') { ev.preventDefault(); ir(k - 1); }
+  });
+  const rede = () => passos.length && desenha(passos[k]);
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', rede);
+  new MutationObserver(rede).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+  let lw = -1;
+  new ResizeObserver(en => { const w = Math.round(en[0].contentRect.width); if (w === lw) return; lw = w; requestAnimationFrame(rede); }).observe(document.querySelector('.palco'));
+}
+const cor = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+function segLang(lista, atual, aoTrocar) {
+  $('langs').innerHTML = lista.map(l => `<button type="button" data-l="${l}">${LANGS[l].nome}</button>`).join('');
+  const marca = l => document.querySelectorAll('#langs button').forEach(b => b.setAttribute('aria-pressed', b.dataset.l === l));
+  marca(atual);
+  document.querySelectorAll('#langs button').forEach(b => b.onclick = () => { marca(b.dataset.l); aoTrocar(b.dataset.l); });
+}
+/* desenha um vetor como caixas: v, opções { fora:Set, foco:Set, ok:Set, roxo:Set, ptr:{nome:idx}, rot } */
+function htmlVetor(v, o = {}) {
+  const ptr = q => Object.entries(o.ptr || {}).filter(([, x]) => x === q).map(([nm]) => `<span class="${/^(esq|dir|frente|tras|n)$/.test(nm) ? 'e' : ''}">▲${esc(nm)}</span>`).join('');
+  return `<div class="vrow${v.length > 11 ? ' mini' : ''}" role="img" aria-label="${esc(o.rot || 'vetor')}">` + v.map((x, q) => {
+    const cl = ['vc']; if (o.fora && o.fora.has(q)) cl.push('fora'); if (o.foco && o.foco.has(q)) cl.push('foco'); if (o.ok && o.ok.has(q)) cl.push('ok'); if (o.roxo && o.roxo.has(q)) cl.push('roxo'); if (o.vazio && o.vazio.has(q)) cl.push('vz');
+    return `<div class="${cl.join(' ')}"><span class="ix">${q}</span><span class="bx">${x === null || x === undefined ? '' : esc(x)}</span><span class="pt">${ptr(q)}</span></div>`;
+  }).join('') + '</div>';
+}
+/* pilha de registros de ativação: frames [{ rot, campos:{nome:valor}, top, sub }] */
+function htmlPilha(frames) {
+  return frames.map((f, q) => `<div class="fr${q === frames.length - 1 ? ' top' : ''}${f.main ? ' main' : ''}"><span class="nm">${esc(f.rot)}${f.sub ? `<small>${f.sub}</small>` : ''}</span>` +
+    Object.entries(f.campos || {}).map(([n, v]) => `<span class="c${v && v.cl ? ' ' + v.cl : ''}"><i>${esc(n)} </i>${v === null || v === undefined ? '–' : esc(v && typeof v === 'object' ? v.v : v)}</span>`).join('') + '</div>').join('');
+}
+/* árvore genérica: nos [{ rot, seg, pai, estado: atual|ativa|feita|normal|foco|ok }] */
+function desenhaArvoreGen(svg, nos, opt = {}) {
+  if (!nos.length) { svg.setAttribute('viewBox', '0 0 300 40'); svg.style.width = '300px'; svg.innerHTML = `<text x="150" y="24" text-anchor="middle" font-size="13" fill="currentColor" opacity=".6">${opt.vazio || 'ainda sem chamadas'}</text>`; return; }
+  const filhos = nos.map(() => []);
+  nos.forEach((c, q) => { if (c.pai != null) filhos[c.pai].push(q); });
+  const NW = Math.max(opt.min || 54, ...nos.map(c => Math.max(String(c.rot).length, String(c.seg || '').length) * 7.4 + 14)), NH = c => c.seg ? 34 : 24, GX = NW + 8, GY = opt.gy || 48;
+  let folha = 0; const pos = [];
+  const lay = (q, d) => { const fs = filhos[q]; if (!fs.length) pos[q] = { x: folha++ * GX, y: d * GY }; else { fs.forEach(f => lay(f, d + 1)); pos[q] = { x: (pos[fs[0]].x + pos[fs.at(-1)].x) / 2, y: d * GY }; } };
+  nos.forEach((c, q) => { if (c.pai == null) lay(q, 0); });
+  const W = Math.max(...pos.map(o => o.x)) + NW + 10, H = Math.max(...pos.map(o => o.y)) + 44;
+  let s = '';
+  nos.forEach((c, q) => { if (c.pai != null) s += `<line x1="${pos[c.pai].x + NW / 2 + 5}" y1="${pos[c.pai].y + NH(nos[c.pai]) + 5}" x2="${pos[q].x + NW / 2 + 5}" y2="${pos[q].y + 5}" stroke="${cor('--noborda')}" stroke-width="1.4"/>`; });
+  nos.forEach((c, q) => {
+    const st = { atual: [cor('--lar'), cor('--lar'), '#fff'], ativa: [cor('--larcl'), cor('--lar'), cor('--ink')], feita: [cor('--verdecl'), cor('--verde'), cor('--verdeink')], normal: [cor('--no'), cor('--noborda'), cor('--ink')] }[c.estado || 'normal'];
+    const x = pos[q].x + 5, y = pos[q].y + 5, h = NH(c);
+    s += `<rect x="${x}" y="${y}" width="${NW}" height="${h}" rx="6" fill="${st[0]}" stroke="${st[1]}" stroke-width="1.8"/>` +
+      `<text x="${x + NW / 2}" y="${y + (c.seg ? 14 : 16)}" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="12" font-weight="700" fill="${st[2]}">${esc(c.rot)}</text>` +
+      (c.seg ? `<text x="${x + NW / 2}" y="${y + 28}" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="11" fill="${st[2]}">${esc(c.seg)}</text>` : '');
+  });
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  const cw = svg.parentNode.clientWidth - 4;
+  let e2 = Math.min(1.1, cw / W); if (e2 < .62) e2 = .62;
+  svg.style.width = Math.round(W * e2) + 'px';
+  svg.innerHTML = s;
+}
+
+
+const PREFIXO = 'ana';
+let lang = LANGS[le('Lang')] ? le('Lang') : 'c', chave = TRECHOS[le('Trecho')] ? le('Trecho') : 'simples', N = 8, modo = 'ausente';
+const textoLang = s => s;
+$('trecho').innerHTML = ORDEM_T.map(c => `<option value="${c}">${esc(TRECHOS[c].nome)}</option>`).join('');
+function desenha(p) {
+  const T = TRECHOS[chave];
+  $('vars').innerHTML = Object.entries(p.v).map(([nm, x]) => `<span class="var${p.mud.includes(nm) ? ' mud' : ''}${nm === 'c' ? ' op' : ''}"><i>${nm}</i>${x}</span>`).join('');
+  if (T.busca) {
+    $('boxVet').hidden = false;
+    $('boxVet').innerHTML = `<div class="vtit">Vetor v (ordenado)</div>` + htmlVetor(vetBusca(N), { foco: new Set(p.foco), ok: new Set(p.ok), fora: new Set(p.fora), ptr: Object.fromEntries(['esq', 'meio', 'dir', 'i'].filter(nm => p.v[nm] != null && p.v[nm] >= 0 && p.v[nm] < N).map(nm => [nm, p.v[nm]])) });
+  } else $('boxVet').hidden = true;
+  $('kOp').textContent = p.op; $('kTes').textContent = p.testes; $('kPas').textContent = k + 1;
+  grafico(p);
+}
+function grafico(p) {
+  const T = TRECHOS[chave], svg = $('graf');
+  const nMax = Math.max(T.max, 4), n0 = Math.max(T.min, 1);
+  const pts = []; for (let x = n0; x <= nMax; x++) pts.push([x, T.conta(x, modo)]);
+  const yMax = Math.max(4, ...pts.map(q => q[1])) * 1.1;
+  const W = 560, H = 260, L = 46, B = 30, R = 90, Tp = 12;
+  const X = x => L + (x - n0) / (nMax - n0 || 1) * (W - L - R), Y = y => H - B - Math.min(y, yMax * 1.04) / yMax * (H - B - Tp);
+  let s = `<line x1="${L}" y1="${H - B}" x2="${W - R}" y2="${H - B}" stroke="${cor('--mute')}"/><line x1="${L}" y1="${Tp}" x2="${L}" y2="${H - B}" stroke="${cor('--mute')}"/>`;
+  const fonte = `font-family="Source Sans 3,sans-serif" font-size="12" fill="${cor('--mute')}"`;
+  for (let q = 0; q <= 4; q++) { const y = yMax / 1.1 * q / 4; s += `<text x="${L - 6}" y="${Y(y) + 4}" text-anchor="end" ${fonte}>${Math.round(y)}</text><line x1="${L}" x2="${W - R}" y1="${Y(y)}" y2="${Y(y)}" stroke="${cor('--line')}"/>`; }
+  const passo = Math.ceil((nMax - n0) / 8) || 1;
+  for (let x = n0; x <= nMax; x += passo) s += `<text x="${X(x)}" y="${H - B + 16}" text-anchor="middle" ${fonte}>${x}</text>`;
+  s += `<text x="${(L + W - R) / 2}" y="${H - 2}" text-anchor="middle" ${fonte}>n</text>`;
+  const refs = [['lg n', x => lg(x)], ['n', x => x], ['n lg n', x => x * lg(x)], ['n²', x => x * x], ['n³', x => x ** 3]];
+  for (const [nm, f] of refs) {
+    const sai = f(nMax) > yMax * 1.04;
+    let d = '', ult = null;
+    for (let x = n0; x <= nMax; x += (nMax - n0) / 80 || 1) { const y = f(x); if (y > yMax * 1.04) break; d += (d ? 'L' : 'M') + X(x).toFixed(1) + ' ' + Y(y).toFixed(1); ult = [x, y]; }
+    if (d && ult) s += `<path d="${d}" fill="none" stroke="${cor('--noborda')}" stroke-width="1.2" stroke-dasharray="4 4" opacity=".55"/><text x="${X(ult[0]) + 4}" y="${Y(ult[1]) + (sai ? 10 : 4)}" ${fonte} opacity=".85">${nm}</text>`;
+    if (sai) break;   // só a primeira curva que sai do gráfico: as de cima ficariam amontoadas na origem
+  }
+  for (const [x, y] of pts) if (x !== N) s += `<circle cx="${X(x)}" cy="${Y(y)}" r="4" fill="${cor('--verde')}"/>`;
+  const atual = T.conta(Math.max(N, 1), modo), parcial = p.op;
+  if (N >= n0) {
+    s += `<circle cx="${X(N)}" cy="${Y(atual)}" r="7" fill="none" stroke="${cor('--lar')}" stroke-width="2.5"/>`;
+    s += `<circle cx="${X(N)}" cy="${Y(parcial)}" r="5" fill="${cor('--lar')}"/><text x="${X(N) + 9}" y="${Y(parcial) - 6}" font-family="JetBrains Mono,monospace" font-size="12" font-weight="700" fill="${cor('--lar')}">c = ${parcial}</text>`;
+  }
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.style.width = Math.min(W, svg.parentNode.clientWidth - 4) + 'px';
+  svg.innerHTML = s;
+  $('legGraf').innerHTML = `Pontos verdes: o valor final de c para cada n${T.busca ? ' (no caso escolhido)' : ''}. Ponto laranja: o contador agora, subindo até o círculo do n = ${N}. Tracejado: curvas de referência. <span class="formula">${T.formula}</span> · ${T.classe}`;
+}
+function carrega() {
+  para();
+  const T = TRECHOS[chave];
+  const S = simula(chave, N, modo); passos = S.passos; k = 0;
+  montaPaineis([['f', 'codF', codigo(chave, lang, N, modo)]]);
+  $('arq').textContent = LANGS[lang].arq; $('nomeT').textContent = T.nome;
+  $('grpX').hidden = !T.busca;
+  $('analise').innerHTML = T.texto(N, modo);
+  $('analise').className = 'analise' + (T.busca && modo === 'ausente' ? ' pior' : T.busca && modo === 'primeiro' ? ' melhor' : '');
+  $('rotOp').firstChild.textContent = T.busca ? 'c (comparações com x)' : 'c (operação contada)';
+  mostra();
+}
+function executar() {
+  const T = TRECHOS[chave], r = lerInt($('inN').value, T.min, T.max, 'n');
+  if (r.erro) { $('dicaEnt').textContent = r.erro; $('dicaEnt').className = 'dica erro'; $('inN').classList.add('erro'); return; }
+  $('inN').classList.remove('erro'); N = r.v; modo = $('inX').value; dica(); carrega();
+}
+function dica() { const T = TRECHOS[chave]; $('dicaEnt').textContent = `n de ${T.min} a ${T.max} neste trecho, para o número de passos ficar razoável. O gráfico mostra todos os n até ${T.max}.`; $('dicaEnt').className = 'dica'; }
+$('trecho').onchange = () => { chave = $('trecho').value; guarda('Trecho', chave); N = TRECHOS[chave].def; $('inN').value = N; dica(); carrega(); };
+$('inX').onchange = executar;
+$('bExec').onclick = executar;
+$('inN').addEventListener('keydown', ev => { if (ev.key === 'Enter') { ev.preventDefault(); executar(); } });
+segLang(['c', 'cpp', 'java', 'cs'], lang, l => { lang = l; guarda('Lang', l); montaPaineis([['f', 'codF', codigo(chave, lang, N, modo)]]); $('arq').textContent = LANGS[lang].arq; mostra(); });
+ligaPlayer();
+$('trecho').value = chave; N = TRECHOS[chave].def; $('inN').value = N; $('inX').value = modo; dica(); carrega();
+
+}
+</script>
+</body>
+</html>

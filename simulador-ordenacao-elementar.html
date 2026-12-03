@@ -1,0 +1,640 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script>try{const t=localStorage.getItem('temaSite');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
+<title>Ordenação: Bolha, Seleção e Inserção</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: material de aula da PUC Minas, mesmo padrão dos outros simuladores do site.
+   IDEA: os três métodos elementares de ordenação lado a lado no mesmo vetor, contando comparações e movimentações.
+   PICTURE: barras e caixas do vetor, com os elementos comparados em laranja, a troca em roxo e a parte já ordenada em verde.
+   COLOUR and TYPE: azul-marinho e dourado do template; laranja = comparação atual; roxo = movimentação; verde = posição definitiva.
+   LAYOUT: método e vetor no alto, player fixo, código à esquerda, vetor, variáveis e contadores à direita. */
+:root{color-scheme:light dark;
+ --bg:light-dark(#f6f7f9,#0e1522);--card:light-dark(#fff,#16202f);--ink:light-dark(#18202b,#e6ebf2);--mute:light-dark(#5b6573,#9aa6b6);
+ --navy:#0b2d5b;--navyink:light-dark(#0b2d5b,#a9c3e8);--gold:#c9a227;--goldcl:light-dark(#fdf6dd,#2e2810);--line:light-dark(#d9dfe8,#2a3647);
+ --no:light-dark(#e8eef7,#1d2c44);--noborda:light-dark(#0b2d5b,#7fa3d6);
+ --lar:#d9822b;--larcl:light-dark(#fcebd9,#3a2a16);--verde:#2e7d4f;--verdecl:light-dark(#dff2e6,#173323);--verdeink:light-dark(#2e7d4f,#6fcf97);
+ --verm:#b3261e;--vermcl:light-dark(#fcedec,#3b1a18);--roxo:light-dark(#6b3fa0,#b48fe0);--roxocl:light-dark(#eee6f7,#2a1f3a);
+ --codebg:light-dark(#f3f5f8,#101826)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Source Sans 3",system-ui,sans-serif;overflow-x:clip}
+header{background:var(--navy);color:#fff;border-bottom:4px solid var(--gold);padding:14px max(3vw,14px)}
+header h1{margin:0;font-size:clamp(22px,3vw,30px);line-height:1.1}
+header p{margin:4px 0 0;color:#c8d6ea;font-size:15px}
+header a{color:#fff}
+main{padding:14px max(3vw,14px) 40px;max-width:1500px;margin:auto}
+code{font-family:"JetBrains Mono",monospace;font-size:.9em}
+.ops{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.grp{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.grp+.grp{border-left:1px solid var(--line);padding-left:14px}
+.lb{font-size:14px;color:var(--mute)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{border:0;border-radius:0;min-width:56px}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed=true]{background:var(--navy);color:#fff}
+input[type=text]{font:15px "JetBrains Mono",monospace;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);min-height:40px}
+input.num{width:5.2em}input.vet{width:15em}input.txt{width:9em}
+input.erro{border-color:var(--verm);box-shadow:0 0 0 2px var(--vermcl)}
+button,select{font:600 15px "Source Sans 3",sans-serif;min-height:40px;padding:6px 12px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--navyink)}
+button.pri{background:var(--navy);color:#fff;border-color:var(--navy)}
+button.pri:hover{background:#123f7d}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:1px}
+button:disabled{opacity:.45;cursor:default}
+.dica{margin:6px 2px 0;font-size:14px;color:var(--mute)}
+.dica.erro{color:var(--verm);font-weight:600}
+.analise{margin-top:10px;padding:8px 12px;border-radius:8px;background:var(--goldcl);border-left:4px solid var(--gold);font-size:15px}
+.analise.pior{background:var(--vermcl);border-left-color:var(--verm)}
+.analise.melhor{background:var(--verdecl);border-left-color:var(--verde)}
+.player{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 12px;position:sticky;top:0;z-index:5;box-shadow:0 4px 14px rgba(11,45,91,.12)}
+.player input[type=range]{flex:1 1 200px;accent-color:var(--navy);min-height:40px}
+.cont{font:14px "JetBrains Mono",monospace;color:var(--mute);white-space:nowrap}
+.palco{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:14px;margin-top:14px;align-items:start}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.tit{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid var(--line);font-weight:700;color:var(--navyink);font-size:15px}
+.tit small{font-weight:400;color:var(--mute)}
+.tit button{min-height:32px;padding:2px 10px;font-size:13px}
+.sep{border-top:1px solid var(--line)}
+pre.cod{margin:0;padding:8px 0;background:var(--codebg);font:13.5px/1.65 "JetBrains Mono",monospace;overflow:auto}
+pre.cod div{padding:0 12px 0 10px;border-left:4px solid transparent;white-space:pre}
+pre.cod div.at{background:var(--larcl);border-left-color:var(--lar)}
+pre.cod div.esp{background:var(--no);border-left-color:var(--noborda)}
+pre.cod .n{display:inline-block;width:2.2em;color:var(--mute);opacity:.6;user-select:none}
+.kw{color:light-dark(#0b2d5b,#8fb5ec);font-weight:600}.nu{color:light-dark(#1750eb,#9ab8ff)}.st{color:light-dark(#8a4b0f,#e6b17a)}
+/* expressão e estrutura */
+.expr{margin:10px 12px 0;padding:8px 12px;border:1px dashed var(--noborda);border-radius:8px;font:600 15px/1.6 "JetBrains Mono",monospace;overflow-wrap:anywhere;background:var(--codebg)}
+.expr .rot{display:block;font:600 12px "Source Sans 3",sans-serif;color:var(--mute);margin-bottom:2px}
+.expr .v{color:var(--verdeink)}
+.vis{margin:10px 12px 0}
+.vis:empty{display:none}
+.vrow{display:flex;flex-wrap:wrap;gap:4px 4px;justify-content:center;padding-bottom:4px}
+.vc{display:flex;flex-direction:column;align-items:center;width:46px;transition:opacity .25s}
+.vc .ix{font:12px "JetBrains Mono",monospace;color:var(--mute)}
+.vc .bx{width:44px;height:38px;border:2px solid var(--noborda);border-radius:6px;background:var(--card);display:grid;place-items:center;font:700 16px "JetBrains Mono",monospace;transition:background .2s,border-color .2s}
+.vc.fora{opacity:.3}
+.vc.foco .bx{border-color:var(--lar);background:var(--larcl);box-shadow:0 0 0 3px var(--larcl)}
+.vc.ok .bx{border-color:var(--verde);background:var(--verdecl)}
+.vc.foco.ok .bx{box-shadow:0 0 0 3px var(--verdecl)}
+.vc .pt{min-height:34px;font:700 12px/1.15 "JetBrains Mono",monospace;color:var(--lar);text-align:center;white-space:nowrap}
+.vc .pt span{display:block}
+.vc .pt span.e{color:var(--navyink)}
+.vtit{font:600 13px "Source Sans 3",sans-serif;color:var(--mute);margin-bottom:4px}
+#hanoi{display:block;width:100%;max-width:520px;height:auto;margin:auto}
+.fibt{display:flex;flex-wrap:wrap;gap:4px;justify-content:center}
+.fibt div{border:1px solid var(--line);border-radius:6px;padding:2px 8px;text-align:center;font:13px "JetBrains Mono",monospace;min-width:62px}
+.fibt div b{display:block;font-size:18px}
+.fibt div.rep{border-color:var(--verm);background:var(--vermcl)}
+.fibt div.rep b{color:var(--verm)}
+.fibt div.at{border-color:var(--lar);box-shadow:0 0 0 2px var(--lar)}
+.nota{margin:10px 12px;padding:9px 12px;border-radius:8px;background:var(--larcl);border-left:4px solid var(--lar);min-height:46px}
+.nota.fim{background:var(--verdecl);border-left-color:var(--verde)}
+.pare{margin:0 12px 10px;border:2px solid var(--gold);border-radius:8px;padding:10px 12px;display:flex;flex-direction:column;gap:8px;background:light-dark(#fdf8e6,#2a2412)}
+.pare .titulo{font-weight:700;color:light-dark(#7a6110,#e6c55a);font-size:14px}
+.pare .resposta{border-top:1px dashed var(--line);padding-top:8px;margin:0}
+.pare p{margin:0}
+.pare button{align-self:flex-start}
+.baixo{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);border-top:1px solid var(--line)}
+.baixo>div{padding:8px 12px 12px}
+.baixo>div+div{border-left:1px solid var(--line)}
+h3{margin:0 0 6px;font:700 13px "Source Sans 3",sans-serif;color:var(--mute)}
+.fr{display:flex;flex-wrap:wrap;gap:5px;align-items:center;padding:4px 6px;margin-top:4px;border:1px solid var(--line);border-radius:6px;font:13px "JetBrains Mono",monospace;transition:background .2s}
+.fr.top{border-color:var(--lar);background:var(--larcl);border-width:2px}
+.fr.main{border-style:dashed}
+.fr .nm{flex:1 1 100%;color:var(--mute);font-size:12.5px;font-weight:700}
+.fr .nm small{font-weight:400;font-family:"Source Sans 3",sans-serif;font-size:12.5px;margin-left:6px}
+.fr.top .nm{color:var(--ink)}
+.c{border:1px solid var(--noborda);background:var(--card);padding:0 6px;border-radius:3px}
+.c i{font-style:normal;color:var(--mute)}
+.c.rc{border-style:dashed}
+.c.rt{border-color:var(--verde);background:var(--verdecl);color:var(--verdeink);font-weight:700}
+.cont3{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 12px;font-size:14px}
+.cont3 b{display:block;font:700 20px "JetBrains Mono",monospace;color:var(--navyink)}
+pre.tela{margin:4px 0 0;min-height:54px;max-height:170px;overflow:auto;padding:6px 10px;border-radius:6px;background:light-dark(#18202b,#060a12);color:#d6f5dd;font:13px/1.45 "JetBrains Mono",monospace}
+.arvbox{border-top:1px solid var(--line);padding:8px 12px 12px}
+.arvsc{overflow-x:auto}
+#arvRec{height:auto;display:block;margin:0 auto}
+.leg{display:flex;flex-wrap:wrap;gap:14px;font-size:14px;color:var(--mute);margin-top:10px;align-items:center}
+.leg span{display:inline-flex;align-items:center;gap:6px}
+.leg i{display:inline-block;width:16px;height:16px;border-radius:4px;border:2px solid}
+footer{max-width:1500px;margin:auto;padding:0 max(3vw,14px) 28px;color:var(--mute);font-size:14px}
+@media(max-width:1000px){.palco{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.player{position:static}.grp+.grp{border-left:0;padding-left:0}.baixo{grid-template-columns:minmax(0,1fr)}.baixo>div+div{border-left:0;border-top:1px solid var(--line)}input.vet{width:100%}.vc{width:36px}.vc .bx{width:34px;height:32px;font-size:14px}pre.cod{font-size:12.5px}}
+@media(prefers-reduced-motion:reduce){.vc,.vc .bx,.fr{transition:none}}
+
+/* sem ligaduras: != e <= aparecem como no teclado, não como ≠ e ≤ */
+code,kbd,pre,.codigo,.console,svg text,input,textarea{font-variant-ligatures:none;font-feature-settings:"liga" 0,"calt" 0}
+
+/* seletor de tema (automático, claro, escuro): a escolha vale para todas as páginas do site */
+header{position:relative}
+.tema{position:absolute;top:10px;right:max(3vw,14px);font:600 14px "Source Sans 3",system-ui,sans-serif;min-height:34px;padding:3px 12px;border-radius:8px;border:1px solid currentColor;background:transparent;color:inherit;cursor:pointer;opacity:.9;white-space:nowrap}
+.tema:hover{opacity:1;background:rgba(127,127,127,.18)}
+.tema:focus-visible{outline:3px solid #c9a227;outline-offset:2px}
+@media(min-width:701px){header h1{padding-right:8.5em}}
+@media(max-width:700px){.tema{position:static;margin-top:8px}}
+
+.cm{color:var(--mute);font-style:italic}
+.vc.ok .bx{border-color:var(--verde);background:var(--verdecl)}
+.vc.foco .bx{border-color:var(--lar);background:var(--larcl);box-shadow:0 0 0 3px var(--larcl)}
+.vc.roxo .bx{border-color:var(--roxo);background:var(--roxocl);box-shadow:none}
+.vc.vz .bx{border-style:dashed;opacity:.55}
+.nota.erro{background:var(--vermcl);border-left-color:var(--verm)}
+.painel{margin:10px 12px 0}
+.vtit{font:600 13px "Source Sans 3",sans-serif;color:var(--mute);margin-bottom:4px}
+.contg{display:flex;flex-wrap:wrap;gap:6px 22px;font-size:14px;margin:8px 12px 0}
+.contg b{display:block;font:700 20px "JetBrains Mono",monospace;color:var(--navyink)}
+.arvsc svg{height:auto;display:block;margin:0 auto}
+.vrow.mini{gap:3px}.vrow.mini .vc{width:38px}.vrow.mini .vc .bx{width:36px;font-size:14px}
+@media(max-width:600px){.vrow.mini .vc{width:30px}.vrow.mini .vc .bx{width:28px;height:30px;font-size:12px}.vrow.mini .vc .pt{font-size:10px}}
+
+.varsg{display:flex;flex-wrap:wrap;gap:6px}
+.var{border:2px solid var(--noborda);border-radius:6px;padding:2px 10px;font:600 14px "JetBrains Mono",monospace;background:var(--card);min-width:64px;text-align:center}
+.var i{display:block;font:600 12px "Source Sans 3",sans-serif;color:var(--mute);font-style:normal}
+.var.mud{border-color:var(--lar);background:var(--larcl)}
+.var.tmp{border-color:var(--roxo);background:var(--roxocl)}
+.barras{display:flex;justify-content:center;align-items:flex-end;gap:4px;height:120px;margin-bottom:2px}
+.barras span{width:44px;border-radius:5px 5px 0 0;background:var(--no);border:2px solid var(--noborda);border-bottom:0;transition:height .25s}
+.barras span.foco{background:var(--larcl);border-color:var(--lar)}
+.barras span.roxo{background:var(--roxocl);border-color:var(--roxo)}
+.barras span.ok{background:var(--verdecl);border-color:var(--verde)}
+.barras span.vz{opacity:.25;border-style:dashed}
+.barras.mini span{width:36px}
+@media(max-width:600px){.barras span{width:26px}.barras{height:90px}.vrow .vc{width:30px}.vrow .vc .bx{width:28px;height:30px;font-size:13px}.vrow .vc .pt{font-size:10px}}
+@media(prefers-reduced-motion:reduce){.barras span{transition:none}}
+
+</style>
+</head>
+<body>
+<header>
+  <h1>Ordenação: Bolha, Seleção e Inserção</h1>
+  <p>Algoritmos e Estruturas de Dados · PUC Minas · os três métodos elementares de ordenação linha a linha, em C, C++, Java ou C#, contando comparações e movimentações · <a href="index.html">todos os simuladores</a></p>
+<button type="button" class="tema" id="temaBtn" title="Mudar o tema: automático (segue o sistema), claro ou escuro"></button>
+<script>(() => {
+  const b = document.getElementById('temaBtn'), R = document.documentElement, O = ['auto', 'light', 'dark'];
+  const T = { auto: 'Tema: automático', light: 'Tema: claro', dark: 'Tema: escuro' };
+  let t = 'auto'; try { const s = localStorage.getItem('temaSite'); if (O.includes(s)) t = s; } catch (e) { }
+  const aplica = () => { if (t === 'auto') delete R.dataset.theme; else R.dataset.theme = t; b.textContent = T[t]; b.setAttribute('aria-label', T[t] + '. Clique para mudar.'); };
+  aplica();
+  b.onclick = () => { t = O[(O.indexOf(t) + 1) % 3]; try { localStorage.setItem('temaSite', t); } catch (e) { } aplica(); };
+  addEventListener('storage', ev => { if (ev.key === 'temaSite') { t = O.includes(ev.newValue) ? ev.newValue : 'auto'; aplica(); } });
+})();</script>
+</header>
+<main>
+  <div class="ops" role="group" aria-label="Opções">
+    <div class="grp"><span class="lb">Linguagem</span><div class="seg" id="langs" role="group" aria-label="Linguagem do código"></div></div>
+    <div class="grp"><label class="lb" for="metodo">Método</label><select id="metodo"></select></div>
+    <div class="grp"><label class="lb" for="exemplo">Vetor</label><select id="exemplo"></select>
+      <input type="text" id="inV" class="vet" autocomplete="off" spellcheck="false" aria-label="Valores do vetor" aria-describedby="dicaEnt"></div>
+    <div class="grp"><button type="button" class="pri" id="bExec">Simular</button></div>
+  </div>
+  <p class="dica" id="dicaEnt">De 2 a 12 inteiros entre 0 e 99, separados por espaço ou vírgula.</p>
+  <div class="analise" id="analise" aria-live="polite"></div>
+  <p class="dica">Na execução automática, o simulador para sozinho nos quadros <b>Pare e pense</b>. Use <b>←</b> e <b>→</b> para voltar e avançar.</p>
+  <div class="player" role="group" aria-label="Controle dos passos">
+    <button id="pIni" type="button" title="Primeiro passo" aria-label="Primeiro passo">⏮</button>
+    <button id="pAnt" type="button" title="Passo anterior (←)" aria-label="Passo anterior">◀</button>
+    <button id="pPlay" type="button" class="pri" title="Executar / pausar" aria-label="Executar ou pausar" style="min-width:150px">▶ Executar</button>
+    <button id="pPro" type="button" title="Próximo passo (→)" aria-label="Próximo passo">▶|</button>
+    <button id="pFim" type="button" title="Último passo" aria-label="Último passo">⏭</button>
+    <input type="range" id="barra" min="0" value="0" aria-label="Passo da execução">
+    <span class="cont" id="contador"></span>
+    <select id="modo" aria-label="Modo de execução"><option value="auto">Execução automática</option><option value="manual">Um passo por clique</option></select>
+    <select id="vel" aria-label="Velocidade"><option value="2000">0,5×</option><option value="1100" selected>1×</option><option value="550">2×</option><option value="250">4×</option></select>
+  </div>
+  <div class="palco">
+    <section class="card" aria-label="Código">
+      <div class="tit"><span>Chamada (main)</span><small id="arq"></small></div>
+      <pre class="cod" id="codM"></pre>
+      <div class="tit sep"><span id="titF">Função</span></div>
+      <pre class="cod" id="codF"></pre>
+    </section>
+    <section class="card" aria-label="Execução">
+      <div class="tit"><span>Execução</span><small id="nomeM"></small></div>
+      <div class="painel"><div class="vtit" id="titVet">Vetor v</div><div id="vet"></div></div>
+      <div class="painel"><div class="vtit">Variáveis da função</div><div id="vars" class="varsg"></div></div>
+      <div class="contg"><span>comparações entre elementos<b id="kCmp">0</b></span><span>movimentações<b id="kMov">0</b></span><span>trocas<b id="kTro">0</b></span></div>
+      <div class="nota" id="nota" aria-live="polite"></div>
+      <div class="pare" id="pare" hidden>
+        <span class="titulo">Pare e pense</span>
+        <p id="pareQ"></p>
+        <button id="pareBtn" type="button">Mostrar resposta</button>
+        <p class="resposta" id="pareR" hidden></p>
+      </div>
+      <div class="arvbox"><h3>Tela</h3><pre class="tela" id="tela"></pre></div>
+    </section>
+  </div>
+  <div class="leg"><span><i style="background:var(--larcl);border-color:var(--lar)"></i>elementos sendo comparados · linha em execução</span>
+    <span><i style="background:var(--roxocl);border-color:var(--roxo)"></i>elemento movimentado</span>
+    <span><i style="background:var(--verdecl);border-color:var(--verde)"></i>trecho já ordenado</span>
+    <span><i style="background:var(--no);border-color:var(--noborda)"></i>linha do main esperando a função</span></div>
+</main>
+<footer>Algoritmos e Estruturas de Dados · PUC Minas · Prof. Rodrigo Richard Gomes · os códigos nas quatro linguagens foram compilados e testados</footer>
+<script>
+/* ===================== núcleo: código exibido e geração dos passos ===================== */
+
+const MARCA = /\s*⟨([^⟩]+)⟩\s*$/;
+function processa(txt) {
+  const linhas = [], ids = {};
+  txt.split('\n').forEach((l, n) => {
+    const mm = l.match(MARCA);
+    if (mm) { for (const id of mm[1].split(',')) (ids[id] = ids[id] || []).push(n); l = l.replace(MARCA, ''); }
+    linhas.push(l.replace(/\s+$/, ''));
+  });
+  return { linhas, ids };
+}
+function allman(txt) {
+  const out = [];
+  for (const l of txt.split('\n')) {
+    const m = l.match(/^(\s*)(\S.*?)\s*\{(\s*⟨[^⟩]+⟩)?\s*$/);
+    if (m && !/^\s*(\{|\}|=)/.test(m[2]) && !/[=(,]\s*$/.test(m[2])) { out.push(m[1] + m[2] + (m[3] ? m[3].trim() : '')); out.push(m[1] + '{'); }
+    else out.push(l);
+  }
+  return out.join('\n');
+}
+const cap = s => s[0].toUpperCase() + s.slice(1);
+const LANGS = { c: { nome: 'C', arq: 'main.c' }, cpp: { nome: 'C++', arq: 'main.cpp' }, java: { nome: 'Java', arq: 'Main.java' }, cs: { nome: 'C#', arq: 'Program.cs' } };
+const TT = {
+  c: { st: '', BOOL: 'bool', VET: 'int v[]', NOVOVET: n => `int *aux = malloc(${n} * sizeof(int));`, LIBERA: 'free(aux);' },
+  cpp: { st: '', BOOL: 'bool', VET: 'int v[]', NOVOVET: n => `int *aux = new int[${n}];`, LIBERA: 'delete[] aux;' },
+  java: { st: 'static ', BOOL: 'boolean', VET: 'int[] v', NOVOVET: n => `int[] aux = new int[${n}];`, LIBERA: '' },
+  cs: { st: 'static ', BOOL: 'bool', VET: 'int[] v', NOVOVET: n => `int[] aux = new int[${n}];`, LIBERA: '' }
+};
+const PRI = { c: x => `printf("%d\\n", ${x});`, cpp: x => `cout << ${x} << endl;`, java: x => `System.out.println(${x});`, cs: x => `Console.WriteLine(${x});` };
+/* modelo -> linguagem: @ = início de assinatura; BOOL, VET; NOVOVET(n); LIBERA; PRINT(x); linhas vazias de LIBERA somem */
+function traduz(t, lang, fns) {
+  const L = TT[lang];
+  let s = t.replace(/^@/gm, L.st).replace(/\bBOOL\b/g, L.BOOL).replace(/\bVET\b/g, L.VET)
+    .replace(/NOVOVET\(([^)]*)\);/g, (m, n) => L.NOVOVET(n)).replace(/PRINT\(([^;]+)\);/g, (m, x) => PRI[lang](x));
+  s = s.split('\n').filter(l => !(l.includes('LIBERA;') && !L.LIBERA)).map(l => l.replace('LIBERA;', L.LIBERA)).join('\n');
+  if (lang === 'cs') { s = allman(s); for (const f of fns || []) s = s.replace(new RegExp('\\b' + f + '\\(', 'g'), cap(f) + '('); }
+  return s;
+}
+const decVet = (lang, v) => lang === 'c' || lang === 'cpp' ? `int v[] = { ${v.join(', ')} };\nint n = sizeof(v) / sizeof(v[0]);` : `int[] v = { ${v.join(', ')} };`;
+const tamVet = lang => ({ c: 'n', cpp: 'n', java: 'v.length', cs: 'v.Length' }[lang]);
+const escreveVet = lang => ({
+  c: 'for (int i = 0; i < n; i++)\n    printf("%d ", v[i]);\nprintf("\\n");',
+  cpp: 'for (int i = 0; i < n; i++)\n    cout << v[i] << " ";\ncout << endl;',
+  java: 'for (int i = 0; i < v.length; i++)\n    System.out.print(v[i] + " ");\nSystem.out.println();',
+  cs: 'for (int i = 0; i < v.Length; i++)\n    Console.Write(v[i] + " ");\nConsole.WriteLine();'
+}[lang]);
+function programa(lang, funcs, corpoMain, inc = {}) {
+  const ind = (t, s) => t.split('\n').map(l => l ? s + l : l).join('\n');
+  const F = funcs.length ? funcs.join('\n\n') + '\n\n' : '';
+  if (lang === 'c') return ['#include <stdio.h>', ...(inc.c || []).map(h => `#include <${h}>`)].join('\n') + `\n\n${F}int main(void) {\n${ind(corpoMain, '    ')}\n    return 0;\n}\n`;
+  if (lang === 'cpp') return ['#include <iostream>', ...(inc.cpp || []).map(h => `#include <${h}>`)].join('\n') + `\nusing namespace std;\n\n${F}int main() {\n${ind(corpoMain, '    ')}\n    return 0;\n}\n`;
+  if (lang === 'java') return `public class Main {\n${F ? ind(F, '    ') : ''}    public static void main(String[] args) {\n${ind(corpoMain, '        ')}\n    }\n}\n`;
+  return `using System;\n\nclass Program\n{\n${F ? ind(F, '    ') : ''}    static void Main()\n    {\n${ind(corpoMain, '        ')}\n    }\n}\n`;
+}
+function lerInt(txt, min, max, nome) {
+  const t = String(txt).trim();
+  if (!/^-?\d+$/.test(t)) return { erro: `${nome} deve ser um número inteiro.` };
+  const v = +t; if (v < min || v > max) return { erro: `${nome} deve estar entre ${min} e ${max}.` };
+  return { v };
+}
+function lerVet(txt, minT, maxT, minV, maxV) {
+  const p = String(txt).trim().split(/[\s,;]+/).filter(Boolean);
+  if (p.length < minT || p.length > maxT || p.some(x => !/^-?\d+$/.test(x) || +x < minV || +x > maxV))
+    return { erro: `Digite de ${minT} a ${maxT} inteiros entre ${minV} e ${maxV}, separados por espaço ou vírgula.` };
+  return { v: p.map(Number) };
+}
+const clone = o => JSON.parse(JSON.stringify(o));
+
+
+const METODOS = {
+  bolha: { nome: 'Bolha (BubbleSort)', fn: 'bolha', inc: { c: [] }, modelo: `@void bolha(VET, int n) {⟨sig⟩
+    for (int i = n - 1; i > 0; i--)⟨fi⟩
+        for (int j = 0; j < i; j++)⟨fj⟩
+            if (v[j] > v[j + 1]) {⟨cmp⟩
+                int tmp = v[j];⟨t1⟩
+                v[j] = v[j + 1];⟨t2⟩
+                v[j + 1] = tmp;⟨t3⟩
+            }
+}⟨fim⟩` },
+  bolhaP: { nome: 'Bolha com parada antecipada', fn: 'bolha', inc: { c: ['stdbool.h'] }, modelo: `@void bolha(VET, int n) {⟨sig⟩
+    for (int i = n - 1; i > 0; i--) {⟨fi⟩
+        BOOL trocou = false;⟨tf⟩
+        for (int j = 0; j < i; j++) {⟨fj⟩
+            if (v[j] > v[j + 1]) {⟨cmp⟩
+                int tmp = v[j];⟨t1⟩
+                v[j] = v[j + 1];⟨t2⟩
+                v[j + 1] = tmp;⟨t3⟩
+                trocou = true;⟨t4⟩
+            }
+        }
+        if (!trocou)⟨tst⟩
+            return;⟨ret⟩
+    }
+}⟨fim⟩` },
+  selecao: { nome: 'Seleção (SelectionSort)', fn: 'selecao', inc: { c: [] }, modelo: `@void selecao(VET, int n) {⟨sig⟩
+    for (int i = 0; i < n - 1; i++) {⟨fi⟩
+        int menor = i;⟨mi⟩
+        for (int j = i + 1; j < n; j++)⟨fj⟩
+            if (v[j] < v[menor])⟨cmp⟩
+                menor = j;⟨nm⟩
+        int tmp = v[i];⟨t1⟩
+        v[i] = v[menor];⟨t2⟩
+        v[menor] = tmp;⟨t3⟩
+    }
+}⟨fim⟩` },
+  insercao: { nome: 'Inserção (InsertionSort)', fn: 'insercao', inc: { c: [] }, modelo: `@void insercao(VET, int n) {⟨sig⟩
+    for (int i = 1; i < n; i++) {⟨fi⟩
+        int tmp = v[i];⟨tmp⟩
+        int j = i - 1;⟨j⟩
+        while (j >= 0 && v[j] > tmp) {⟨wh⟩
+            v[j + 1] = v[j];⟨des⟩
+            j--;⟨jd⟩
+        }
+        v[j + 1] = tmp;⟨ins⟩
+    }
+}⟨fim⟩` }
+};
+const ORDEM_M = ['bolha', 'bolhaP', 'selecao', 'insercao'];
+const EXEMPLOS = [
+  ['aleatório', [29, 10, 14, 37, 13, 5, 22, 8]], ['já ordenado', [3, 7, 12, 18, 25, 31, 40, 52]], ['ordem inversa', [52, 40, 31, 25, 18, 12, 7, 3]],
+  ['com repetidos', [5, 2, 8, 2, 9, 5, 1, 5]], ['quase ordenado', [3, 7, 12, 18, 25, 40, 31, 52]], ['pequeno (4)', [4, 3, 1, 2]]
+];
+function codigoF(m, lang) { return traduz(METODOS[m].modelo, lang, [METODOS[m].fn]); }
+function codigoM(m, lang, v) { return decVet(lang, v) + `\n${lang === 'cs' ? cap(METODOS[m].fn) : METODOS[m].fn}(v, ${tamVet(lang)});⟨cham⟩\n` + escreveVet(lang).replace(/\n/, '⟨esc⟩\n'); }
+function programaO(m, lang, v) { return programa(lang, [processa(codigoF(m, lang)).linhas.join('\n')], processa(codigoM(m, lang, v)).linhas.join('\n'), METODOS[m].inc); }
+
+function simula(m, v0) {
+  const v = v0.slice(), n = v.length, passos = [];
+  const st = { vars: { n }, mud: [], foco: [], roxo: [], ok: [], ptr: {}, c: { cmp: 0, mov: 0, tro: 0 }, tela: [] };
+  const P = (id, nota, extra = {}) => { passos.push({ id, nota, pane: 'f', esp: [['m', 'cham']], v: v.slice(), vars: { ...st.vars }, mud: st.mud.slice(), foco: st.foco.slice(), roxo: st.roxo.slice(), ok: st.ok.slice(), ptr: { ...st.ptr }, cmp: st.c.cmp, mov: st.c.mov, tro: st.c.tro, tela: st.tela.slice(), ...extra }); st.mud = []; };
+  const setv = (nome, x) => { st.vars[nome] = x; st.mud = [nome]; };
+  const ptr = () => { st.ptr = {}; for (const nm of ['i', 'j', 'menor']) if (st.vars[nm] != null && st.vars[nm] >= 0 && st.vars[nm] < n) st.ptr[nm] = st.vars[nm]; };
+  const intervalo = (a, b) => { const r = []; for (let q = a; q <= b; q++) r.push(q); return r; };
+  passos.push({ id: 'cham', pane: 'm', nota: `O <code>main</code> chama <code>${METODOS[m].fn}(v, n)</code> com n = ${n}. O vetor não é copiado: a função recebe o endereço dele e ordena o próprio vetor do <code>main</code>.`, v: v.slice(), vars: { n }, mud: [], foco: [], roxo: [], ok: [], ptr: {}, cmp: 0, mov: 0, tro: 0, tela: [],
+    q: m === 'selecao' ? { p: `Quantas trocas a seleção vai fazer neste vetor de ${n} elementos?`, r: `Exatamente ${n - 1}: uma por volta do laço de fora, mesmo quando o menor já está no lugar (aí troca o elemento com ele mesmo). Por isso a seleção faz sempre 3(n − 1) = ${3 * (n - 1)} movimentações.` }
+      : m === 'insercao' ? { p: 'Em qual tipo de vetor a inserção faz menos comparações: aleatório, já ordenado ou em ordem inversa?', r: `Já ordenado: cada elemento é comparado só com o vizinho da esquerda e já fica no lugar, n − 1 = ${n - 1} comparações. Em ordem inversa, cada elemento anda até o início: n(n − 1)/2 = ${n * (n - 1) / 2}.` }
+        : { p: 'Depois da primeira passada (i = n − 1), qual elemento estará na posição definitiva?', r: 'O <b>maior</b>: ele é levado, troca a troca, até a última posição, como uma bolha que sobe. A cada passada, o maior do trecho restante vai para o fim.' } });
+  P('sig', `A função começa com <code>n = ${n}</code>; <code>v</code> aponta para o vetor do <code>main</code>.`);
+  const troca = (a, b, ids, extra) => {
+    setv('tmp', v[a]); st.c.mov++; st.roxo = [a]; P(ids[0], `<code>tmp = v[${a}]</code> guarda ${v[a]}: sem isso, o valor se perderia na linha seguinte.`);
+    v[a] = v[b]; st.c.mov++; st.roxo = [a]; P(ids[1], `<code>v[${a}] = v[${b}]</code>: v[${a}] recebe ${v[b]}.`);
+    v[b] = st.vars.tmp; st.c.mov++; st.c.tro++; st.roxo = [b]; P(ids[2], `<code>v[${b}] = tmp</code>: v[${b}] recebe ${st.vars.tmp}. Troca completa.` + (extra || ''));
+    delete st.vars.tmp; st.roxo = [];
+  };
+  if (m === 'bolha' || m === 'bolhaP') {
+    const parada = m === 'bolhaP';
+    let encerrou = false;
+    for (let i = n - 1; i > 0; i--) {
+      setv('i', i); ptr(); st.foco = [];
+      P('fi', `Passada com <code>i = ${i}</code>: compara os vizinhos de v[0] até v[${i}] e leva o maior deles para a posição ${i}.`);
+      let trocou = false;
+      if (parada) { setv('trocou', false); P('tf', '<code>trocou = false</code>: ainda não houve troca nesta passada.'); }
+      for (let j = 0; j < i; j++) {
+        setv('j', j); ptr(); st.foco = [];
+        P('fj', `<code>j = ${j}</code> (j < i: ${j} < ${i}).`);
+        st.c.cmp++; st.foco = [j, j + 1];
+        const mai = v[j] > v[j + 1];
+        P('cmp', `<code>v[j] > v[j + 1]</code>? <code>${v[j]} > ${v[j + 1]}</code>: <b>${mai}</b>.` + (mai ? ' Fora de ordem: troca.' : ' Já estão em ordem.'));
+        if (mai) { troca(j, j + 1, ['t1', 't2', 't3']); if (parada) { trocou = true; setv('trocou', true); P('t4', '<code>trocou = true</code>: houve pelo menos uma troca nesta passada.'); } }
+      }
+      delete st.vars.j; st.foco = [];
+      st.ok = [...st.ok, i]; ptr();
+      P(parada ? 'fj' : 'fi', `Fim da passada: <code>v[${i}] = ${v[i]}</code> está na posição definitiva.`,
+        i === n - 1 && n > 2 ? { q: { p: `Quantas comparações a próxima passada vai fazer?`, r: `${i - 1}: o laço de dentro vai até j < ${i - 1}. A cada passada uma comparação a menos, porque o fim do vetor já está ordenado.` } } : {});
+      if (parada) {
+        P('tst', `<code>!trocou</code>? trocou = ${trocou}, então <code>!trocou</code> é <b>${!trocou}</b>.` + (!trocou ? ' Nenhuma troca: o vetor inteiro já está ordenado.' : ''));
+        if (!trocou) { st.ok = intervalo(0, n - 1); P('ret', `<code>return</code>: a função termina antes, economizando ${i - 1} passada${i - 1 === 1 ? '' : 's'}.`); encerrou = true; break; }
+      }
+    }
+    if (!encerrou) { delete st.vars.i; st.ok = intervalo(0, n - 1); ptr(); P('fim', 'Acabaram as passadas: com o maior de cada trecho no fim, o primeiro elemento também está no lugar.'); }
+  } else if (m === 'selecao') {
+    for (let i = 0; i < n - 1; i++) {
+      setv('i', i); ptr(); st.foco = [];
+      P('fi', `<code>i = ${i}</code>: procurar o menor elemento de v[${i}..${n - 1}] para colocar na posição ${i}.`);
+      setv('menor', i); ptr(); P('mi', `<code>menor = ${i}</code>: por enquanto, o menor é v[${i}] = ${v[i]}.`);
+      for (let j = i + 1; j < n; j++) {
+        setv('j', j); ptr(); P('fj', `<code>j = ${j}</code>.`);
+        st.c.cmp++; st.foco = [j, st.vars.menor];
+        const me = v[j] < v[st.vars.menor];
+        P('cmp', `<code>v[j] < v[menor]</code>? <code>${v[j]} < ${v[st.vars.menor]}</code>: <b>${me}</b>.`);
+        if (me) { setv('menor', j); ptr(); P('nm', `<code>menor = ${j}</code>: o novo menor é ${v[j]}.`); }
+      }
+      delete st.vars.j; ptr(); st.foco = [i, st.vars.menor];
+      troca(i, st.vars.menor, ['t1', 't2', 't3'], st.vars.menor === i ? ' (O menor já estava na posição i: trocou o elemento com ele mesmo.)' : '');
+      st.ok = intervalo(0, i); st.foco = [];
+      P('fi', `<code>v[${i}] = ${v[i]}</code> está na posição definitiva.`);
+    }
+    delete st.vars.i; delete st.vars.menor; st.ok = intervalo(0, n - 1); ptr();
+    P('fim', 'Fim: com os n − 1 menores no lugar, o último também está.');
+  } else {
+    st.ok = [0];
+    for (let i = 1; i < n; i++) {
+      setv('i', i); ptr(); st.foco = [];
+      P('fi', `<code>i = ${i}</code>: v[0..${i - 1}] já está ordenado entre si; agora v[${i}] = ${v[i]} vai ser inserido nele.`);
+      setv('tmp', v[i]); st.c.mov++; st.roxo = [i]; P('tmp', `<code>tmp = v[${i}]</code> guarda ${v[i]}: a posição ${i} pode ser sobrescrita.`); st.roxo = [];
+      setv('j', i - 1); ptr(); P('j', `<code>j = ${i - 1}</code>: começa comparando com o vizinho da esquerda.`);
+      for (;;) {
+        const j = st.vars.j;
+        if (j < 0) { st.foco = []; P('wh', `<code>j >= 0</code>? <code>${j} >= 0</code>: <b>false</b>. Chegou ao início do vetor.`); break; }
+        st.c.cmp++; st.foco = [j];
+        const mai = v[j] > st.vars.tmp;
+        P('wh', `<code>j >= 0 && v[j] > tmp</code>: <code>${j} >= 0</code> e <code>${v[j]} > ${st.vars.tmp}</code>: <b>${mai}</b>.` + (mai ? ` ${v[j]} é maior: desloca para a direita.` : ` ${st.vars.tmp} fica depois de ${v[j]}.`));
+        if (!mai) break;
+        v[j + 1] = v[j]; st.c.mov++; st.roxo = [j + 1]; P('des', `<code>v[${j + 1}] = v[${j}]</code>: ${v[j]} anda uma posição para a direita.`); st.roxo = [];
+        setv('j', j - 1); ptr(); P('jd', `<code>j--</code>: j = ${j - 1}.`);
+      }
+      const p = st.vars.j + 1;
+      v[p] = st.vars.tmp; st.c.mov++; st.roxo = [p]; st.foco = [];
+      st.ok = intervalo(0, i);
+      P('ins', `<code>v[j + 1] = tmp</code>: ${st.vars.tmp} entra na posição ${p}. Agora v[0..${i}] está ordenado.`);
+      st.roxo = []; delete st.vars.tmp; delete st.vars.j;
+    }
+    delete st.vars.i; ptr(); st.ok = intervalo(0, n - 1);
+    P('fim', 'Fim: o trecho ordenado cresceu até cobrir o vetor inteiro.');
+  }
+  st.vars = {}; st.ptr = {}; st.tela = [v.join(' ')];
+  passos.push({ id: 'esc', pane: 'm', nota: `De volta ao <code>main</code>: o vetor dele foi ordenado e é escrito na tela. Foram ${st.c.cmp} comparações e ${st.c.mov} movimentações.`, final: true, v: v.slice(), vars: {}, mud: [], foco: [], roxo: [], ok: intervalo(0, n - 1), ptr: {}, cmp: st.c.cmp, mov: st.c.mov, tro: st.c.tro, tela: st.tela.slice() });
+  return { passos, v, cmp: st.c.cmp, mov: st.c.mov, tro: st.c.tro, tela: st.tela };
+}
+function tipoEntrada(v) {
+  const asc = v.every((x, q) => q === 0 || v[q - 1] <= x), desc = v.every((x, q) => q === 0 || v[q - 1] > x);
+  return asc ? 'ordenado' : desc ? 'inverso' : 'outro';
+}
+function analise(m, v) {
+  const n = v.length, S = simula(m, v), t = tipoEntrada(v), T = n * (n - 1) / 2;
+  const caso = { bolha: '', bolhaP: t === 'ordenado' ? 'melhor' : t === 'inverso' ? 'pior' : '', selecao: '', insercao: t === 'ordenado' ? 'melhor' : t === 'inverso' ? 'pior' : '' }[m] || (m === 'bolha' && t === 'inverso' ? 'pior' : '');
+  const txt = {
+    bolha: `Sempre n(n − 1)/2 = ${T} comparações, qualquer que seja o vetor. As trocas dependem da entrada: nenhuma se já estiver ordenado, n(n − 1)/2 em ordem inversa. O(n²).`,
+    bolhaP: `Com a parada antecipada, se uma passada inteira não troca nada, o vetor já está ordenado. <b>Melhor caso</b> (já ordenado): uma passada, n − 1 = ${n - 1} comparações, O(n). <b>Pior caso</b> (ordem inversa): n(n − 1)/2 = ${T} comparações, O(n²).`,
+    selecao: `Sempre n(n − 1)/2 = ${T} comparações e n − 1 = ${n - 1} trocas (3(n − 1) = ${3 * (n - 1)} movimentações), qualquer que seja a entrada. Poucas movimentações, mas O(n²) comparações mesmo com o vetor já ordenado. Não é estável.`,
+    insercao: `<b>Melhor caso</b> (já ordenado): n − 1 = ${n - 1} comparações, O(n). <b>Pior caso</b> (ordem inversa): n(n − 1)/2 = ${T} comparações, O(n²). É estável e muito boa para vetores quase ordenados.`
+  }[m];
+  return { html: `${txt} <b>Neste vetor:</b> ${S.cmp} comparações e ${S.mov} movimentações.`, caso };
+}
+
+if (typeof module !== 'undefined') module.exports = { METODOS, ORDEM_M, EXEMPLOS, simula, codigoF, codigoM, programaO, analise, processa, traduz, programa };
+
+/* ===================== interface ===================== */
+if (typeof document !== 'undefined') {
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+const KW = /\b(void|int|bool|boolean|char|const|string|String|static|if|else|while|for|return|break|sizeof|true|false|using|namespace|class|public|private|new|null|default|throw|var|delete|free|malloc|this|get|set|foreach|in)\b/g;
+const colore = l => {
+  const m = l.match(/^(.*?)(\/\/.*)$/);
+  const cod = m ? m[1] : l, com = m ? m[2] : '';
+  const partes = esc(cod).split(/(&quot;.*?&quot;|&#39;.&#39;)/);
+  return partes.map((t, q) => q % 2 ? `<span class="st">${t}</span>` : t.replace(KW, '<span class="kw">$1</span>').replace(/\b(\d+)\b/g, '<span class="nu">$1</span>')).join('') + (com ? `<span class="cm">${esc(com)}</span>` : '');
+};
+const guarda = (c, v) => { try { localStorage.setItem(PREFIXO + c, v); } catch (e) { } };
+const le = c => { try { return localStorage.getItem(PREFIXO + c); } catch (e) { return null; } };
+let passos = [], k = 0, timer = null, PAINEIS = {};
+/* PAINEIS: { chave: { el, proc } } — p.pane escolhe o painel da linha atual; p.esp = [[pane, id], ...] */
+function montaPaineis(lista) {
+  PAINEIS = {};
+  for (const [chave, elId, texto] of lista) {
+    const proc = processa(texto);
+    $(elId).innerHTML = proc.linhas.map((l, n) => `<div><span class="n">${n + 1}</span>${colore(l)}</div>`).join('');
+    PAINEIS[chave] = { el: $(elId), proc };
+  }
+}
+function rola(box, d) { if (!d) return; if (d.offsetTop < box.scrollTop || d.offsetTop > box.scrollTop + box.clientHeight - 30) box.scrollTop = d.offsetTop - box.clientHeight / 2; }
+function marcaCodigo(p) {
+  for (const [ch, P] of Object.entries(PAINEIS)) {
+    const at = new Set(ch === (p.pane || 'f') ? (P.proc.ids[p.id] || []) : []);
+    const esp = new Set((p.esp || []).filter(([pn]) => pn === ch).flatMap(([, id]) => P.proc.ids[id] || []));
+    const fs = P.el.children;
+    for (let n = 0; n < fs.length; n++) fs[n].className = at.has(n) ? 'at' : esp.has(n) ? 'esp' : '';
+    const prim = [...at][0]; if (prim != null) rola(P.el, fs[prim]);
+  }
+}
+const manual = () => $('modo').value === 'manual';
+function rotulo() { $('pPlay').textContent = manual() ? '▶ Executar passo' : timer ? '⏸ Pausar' : '▶ Executar'; $('pPlay').disabled = manual() && k >= passos.length - 1; $('vel').disabled = manual(); }
+function mostraComum(p) {
+  marcaCodigo(p);
+  $('nota').innerHTML = textoLang(p.nota); $('nota').className = 'nota' + (p.final ? ' fim' : '') + (p.erro ? ' erro' : '');
+  if (p.q) { $('pare').hidden = false; $('pareQ').innerHTML = textoLang(p.q.p); $('pareR').innerHTML = textoLang(p.q.r); $('pareR').hidden = true; $('pareBtn').hidden = false; }
+  else $('pare').hidden = true;
+  $('barra').max = passos.length - 1; $('barra').value = k;
+  $('contador').textContent = `${k + 1}/${passos.length}`;
+  $('pIni').disabled = $('pAnt').disabled = k === 0;
+  $('pPro').disabled = $('pFim').disabled = k === passos.length - 1;
+  rotulo();
+}
+function mostra() { const p = passos[k]; mostraComum(p); desenha(p); }
+function para() { clearInterval(timer); timer = null; rotulo(); }
+function toca() {
+  if (k >= passos.length - 1) k = 0;
+  timer = setInterval(() => { if (k < passos.length - 1) { k++; mostra(); if (passos[k].q) para(); } else para(); }, +$('vel').value);
+  rotulo();
+}
+function ir(n) { para(); k = Math.max(0, Math.min(passos.length - 1, n)); mostra(); }
+function ligaPlayer() {
+  $('pareBtn').onclick = () => { $('pareR').hidden = false; $('pareBtn').hidden = true; };
+  $('pPlay').onclick = () => { if (manual()) { if (k < passos.length - 1) { k++; mostra(); } } else timer ? para() : toca(); };
+  $('pAnt').onclick = () => ir(k - 1); $('pPro').onclick = () => ir(k + 1);
+  $('pIni').onclick = () => ir(0); $('pFim').onclick = () => ir(passos.length - 1);
+  $('barra').oninput = ev => ir(+ev.target.value);
+  $('vel').onchange = () => { if (timer) { para(); toca(); } };
+  $('modo').onchange = () => { para(); guarda('Modo', $('modo').value); };
+  { const mm = le('Modo'); if (mm === 'manual' || mm === 'auto') $('modo').value = mm; }
+  document.addEventListener('keydown', ev => {
+    const t = (ev.target.tagName || '').toLowerCase();
+    if (t === 'input' || t === 'select' || t === 'textarea') return;
+    if (ev.key === 'ArrowRight') { ev.preventDefault(); ir(k + 1); }
+    else if (ev.key === 'ArrowLeft') { ev.preventDefault(); ir(k - 1); }
+  });
+  const rede = () => passos.length && desenha(passos[k]);
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', rede);
+  new MutationObserver(rede).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+  let lw = -1;
+  new ResizeObserver(en => { const w = Math.round(en[0].contentRect.width); if (w === lw) return; lw = w; requestAnimationFrame(rede); }).observe(document.querySelector('.palco'));
+}
+const cor = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+function segLang(lista, atual, aoTrocar) {
+  $('langs').innerHTML = lista.map(l => `<button type="button" data-l="${l}">${LANGS[l].nome}</button>`).join('');
+  const marca = l => document.querySelectorAll('#langs button').forEach(b => b.setAttribute('aria-pressed', b.dataset.l === l));
+  marca(atual);
+  document.querySelectorAll('#langs button').forEach(b => b.onclick = () => { marca(b.dataset.l); aoTrocar(b.dataset.l); });
+}
+/* desenha um vetor como caixas: v, opções { fora:Set, foco:Set, ok:Set, roxo:Set, ptr:{nome:idx}, rot } */
+function htmlVetor(v, o = {}) {
+  const ptr = q => Object.entries(o.ptr || {}).filter(([, x]) => x === q).map(([nm]) => `<span class="${/^(esq|dir|frente|tras|n)$/.test(nm) ? 'e' : ''}">▲${esc(nm)}</span>`).join('');
+  return `<div class="vrow${v.length > 11 ? ' mini' : ''}" role="img" aria-label="${esc(o.rot || 'vetor')}">` + v.map((x, q) => {
+    const cl = ['vc']; if (o.fora && o.fora.has(q)) cl.push('fora'); if (o.foco && o.foco.has(q)) cl.push('foco'); if (o.ok && o.ok.has(q)) cl.push('ok'); if (o.roxo && o.roxo.has(q)) cl.push('roxo'); if (o.vazio && o.vazio.has(q)) cl.push('vz');
+    return `<div class="${cl.join(' ')}"><span class="ix">${q}</span><span class="bx">${x === null || x === undefined ? '' : esc(x)}</span><span class="pt">${ptr(q)}</span></div>`;
+  }).join('') + '</div>';
+}
+/* pilha de registros de ativação: frames [{ rot, campos:{nome:valor}, top, sub }] */
+function htmlPilha(frames) {
+  return frames.map((f, q) => `<div class="fr${q === frames.length - 1 ? ' top' : ''}${f.main ? ' main' : ''}"><span class="nm">${esc(f.rot)}${f.sub ? `<small>${f.sub}</small>` : ''}</span>` +
+    Object.entries(f.campos || {}).map(([n, v]) => `<span class="c${v && v.cl ? ' ' + v.cl : ''}"><i>${esc(n)} </i>${v === null || v === undefined ? '–' : esc(v && typeof v === 'object' ? v.v : v)}</span>`).join('') + '</div>').join('');
+}
+/* árvore genérica: nos [{ rot, seg, pai, estado: atual|ativa|feita|normal|foco|ok }] */
+function desenhaArvoreGen(svg, nos, opt = {}) {
+  if (!nos.length) { svg.setAttribute('viewBox', '0 0 300 40'); svg.style.width = '300px'; svg.innerHTML = `<text x="150" y="24" text-anchor="middle" font-size="13" fill="currentColor" opacity=".6">${opt.vazio || 'ainda sem chamadas'}</text>`; return; }
+  const filhos = nos.map(() => []);
+  nos.forEach((c, q) => { if (c.pai != null) filhos[c.pai].push(q); });
+  const NW = Math.max(opt.min || 54, ...nos.map(c => Math.max(String(c.rot).length, String(c.seg || '').length) * 7.4 + 14)), NH = c => c.seg ? 34 : 24, GX = NW + 8, GY = opt.gy || 48;
+  let folha = 0; const pos = [];
+  const lay = (q, d) => { const fs = filhos[q]; if (!fs.length) pos[q] = { x: folha++ * GX, y: d * GY }; else { fs.forEach(f => lay(f, d + 1)); pos[q] = { x: (pos[fs[0]].x + pos[fs.at(-1)].x) / 2, y: d * GY }; } };
+  nos.forEach((c, q) => { if (c.pai == null) lay(q, 0); });
+  const W = Math.max(...pos.map(o => o.x)) + NW + 10, H = Math.max(...pos.map(o => o.y)) + 44;
+  let s = '';
+  nos.forEach((c, q) => { if (c.pai != null) s += `<line x1="${pos[c.pai].x + NW / 2 + 5}" y1="${pos[c.pai].y + NH(nos[c.pai]) + 5}" x2="${pos[q].x + NW / 2 + 5}" y2="${pos[q].y + 5}" stroke="${cor('--noborda')}" stroke-width="1.4"/>`; });
+  nos.forEach((c, q) => {
+    const st = { atual: [cor('--lar'), cor('--lar'), '#fff'], ativa: [cor('--larcl'), cor('--lar'), cor('--ink')], feita: [cor('--verdecl'), cor('--verde'), cor('--verdeink')], normal: [cor('--no'), cor('--noborda'), cor('--ink')] }[c.estado || 'normal'];
+    const x = pos[q].x + 5, y = pos[q].y + 5, h = NH(c);
+    s += `<rect x="${x}" y="${y}" width="${NW}" height="${h}" rx="6" fill="${st[0]}" stroke="${st[1]}" stroke-width="1.8"/>` +
+      `<text x="${x + NW / 2}" y="${y + (c.seg ? 14 : 16)}" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="12" font-weight="700" fill="${st[2]}">${esc(c.rot)}</text>` +
+      (c.seg ? `<text x="${x + NW / 2}" y="${y + 28}" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="11" fill="${st[2]}">${esc(c.seg)}</text>` : '');
+  });
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  const cw = svg.parentNode.clientWidth - 4;
+  let e2 = Math.min(1.1, cw / W); if (e2 < .62) e2 = .62;
+  svg.style.width = Math.round(W * e2) + 'px';
+  svg.innerHTML = s;
+}
+
+
+const PREFIXO = 'ord';
+let lang = LANGS[le('Lang')] ? le('Lang') : 'c', met = METODOS[le('Metodo')] ? le('Metodo') : 'bolha', V = EXEMPLOS[0][1].slice();
+const textoLang = s => lang === 'cs' ? s.replace(/\b(bolha|selecao|insercao)\(/g, (x, f) => cap(f) + '(') : s;
+$('metodo').innerHTML = ORDEM_M.map(c => `<option value="${c}">${esc(METODOS[c].nome)}</option>`).join('');
+$('exemplo').innerHTML = EXEMPLOS.map((e, q) => `<option value="${q}">${esc(e[0])}</option>`).join('') + '<option value="">digitado</option>';
+function desenha(p) {
+  const mx = Math.max(...p.v, 1), fo = new Set(p.foco), rx = new Set(p.roxo), ok = new Set(p.ok);
+  $('vet').innerHTML = `<div class="barras${p.v.length > 11 ? ' mini' : ''}" aria-hidden="true">` + p.v.map((x, q) => `<span class="${rx.has(q) ? 'roxo' : fo.has(q) ? 'foco' : ok.has(q) ? 'ok' : ''}" style="height:${Math.max(6, x / mx * 110)}px"></span>`).join('') + '</div>' +
+    htmlVetor(p.v, { foco: fo, roxo: rx, ok, ptr: p.ptr, rot: 'vetor v' });
+  $('vars').innerHTML = Object.entries(p.vars).map(([nm, x]) => `<span class="var${p.mud.includes(nm) ? ' mud' : ''}${nm === 'tmp' ? ' tmp' : ''}"><i>${nm}</i>${x}</span>`).join('') || '<span class="dica">nenhuma (a função não está executando)</span>';
+  $('kCmp').textContent = p.cmp; $('kMov').textContent = p.mov; $('kTro').textContent = p.tro;
+  $('tela').textContent = p.tela.join('\n');
+}
+function carrega() {
+  para();
+  const S = simula(met, V); passos = S.passos; k = 0;
+  montaPaineis([['m', 'codM', codigoM(met, lang, V)], ['f', 'codF', codigoF(met, lang)]]);
+  $('arq').textContent = LANGS[lang].arq; $('nomeM').textContent = METODOS[met].nome;
+  $('titF').textContent = 'Função ' + (lang === 'cs' ? cap(METODOS[met].fn) : METODOS[met].fn);
+  const A = analise(met, V); $('analise').innerHTML = A.html; $('analise').className = 'analise' + (A.caso ? ' ' + A.caso : '');
+  $('inV').value = V.join(' ');
+  mostra();
+}
+function executar() {
+  const r = lerVet($('inV').value, 2, 12, 0, 99);
+  if (r.erro) { $('dicaEnt').textContent = r.erro; $('dicaEnt').className = 'dica erro'; $('inV').classList.add('erro'); return; }
+  $('inV').classList.remove('erro'); $('dicaEnt').textContent = 'De 2 a 12 inteiros entre 0 e 99, separados por espaço ou vírgula.'; $('dicaEnt').className = 'dica';
+  V = r.v; const q = EXEMPLOS.findIndex(e => e[1].join() === V.join()); $('exemplo').value = q >= 0 ? String(q) : '';
+  carrega();
+}
+$('metodo').onchange = () => { met = $('metodo').value; guarda('Metodo', met); carrega(); };
+$('exemplo').onchange = () => { const q = $('exemplo').value; if (q === '') return; V = EXEMPLOS[+q][1].slice(); carrega(); };
+$('bExec').onclick = executar;
+$('inV').addEventListener('keydown', ev => { if (ev.key === 'Enter') { ev.preventDefault(); executar(); } });
+segLang(['c', 'cpp', 'java', 'cs'], lang, l => { lang = l; guarda('Lang', l); montaPaineis([['m', 'codM', codigoM(met, lang, V)], ['f', 'codF', codigoF(met, lang)]]); $('arq').textContent = LANGS[lang].arq; $('titF').textContent = 'Função ' + (lang === 'cs' ? cap(METODOS[met].fn) : METODOS[met].fn); mostra(); });
+ligaPlayer();
+$('metodo').value = met; $('exemplo').value = '0'; carrega();
+
+}
+</script>
+</body>
+</html>
