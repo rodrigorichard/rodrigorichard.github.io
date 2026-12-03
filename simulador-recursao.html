@@ -269,7 +269,7 @@ function traduz(t, lang, fns) {
   const L = TT[lang];
   let s = t.replace(/^@/gm, L.st).replace(/\bBOOL\b/g, L.BOOL).replace(/\bVET\b/g, L.VET).replace(/\bSTR\b/g, L.STR)
     .replace(/CH\((\w+)\)/g, lang === 'java' ? 's.charAt($1)' : 's[$1]')
-    .replace(/PRINTMOV/g, PMOV[lang]).replace(/PRINT\((\w+)\);/g, (m, x) => PRI[lang](x));
+    .replace(/PRINTMOV/g, PMOV[lang]).replace(/PRINT\(([^;]+)\);/g, (m, x) => PRI[lang](x));
   if (lang === 'cs') { s = allman(s); for (const f of fns) s = s.replace(new RegExp('\\b' + f + '\\(', 'g'), cap(f) + '('); }
   return s;
 }
@@ -545,6 +545,52 @@ ALG.imprime = {
 const campoVet = { id: 'v', rot: 'v', tipo: 'vet', minT: 1, maxT: 10, minV: -99, maxV: 99 };
 const faixaN = (M, n) => { M.vis.ativo = [0, n - 1]; M.vis.foco = []; M.vis.ptr = n > 0 ? { 'n - 1': n - 1 } : {}; };
 const visVet = e => ({ tipo: 'vet', v: e.v.slice(), ativo: [0, e.v.length - 1], foco: [], ok: [], ptr: {} });
+
+function algImpVet(inv) {
+  const fn = inv ? 'imprimeInvertido' : 'imprimeVetor';
+  const corpo = inv ? `    PRINT(v[n - 1]);⟨esc⟩
+    ${fn}(v, n - 1);⟨rec⟩` : `    ${fn}(v, n - 1);⟨rec⟩
+    PRINT(v[n - 1]);⟨esc⟩`;
+  return {
+    nome: inv ? 'Escrever vetor (ordem invertida)' : 'Escrever vetor (índices crescentes)', grupo: 'Vetores', fn: [fn], tipo: 'void', ops: 'escritas', expr: 'cadeia', sep: ' → ', vis: 'vet', ref: 'vet',
+    campos: [campoVet], dica: 'De 1 a 10 inteiros entre −99 e 99.' + (inv ? ' Compare com a versão que escreve na ordem crescente dos índices.' : ' Compare com a versão que escreve na ordem invertida.'),
+    exemplos: [{ rot: 'v = {10, 20, 30, 40}', e: { v: [10, 20, 30, 40] } }, { rot: 'v = {7, 3, 9, 1, 5}', e: { v: [7, 3, 9, 1, 5] } }, { rot: 'v = {42}: um elemento', e: { v: [42] } }],
+    modelo: `@void ${fn}(VET, int n) {⟨sig⟩
+    if (n == 0)⟨base⟩
+        return;⟨retB⟩
+${corpo}
+}⟨fim⟩`,
+    raiz: e => `${fn}(v, ${e.v.length})`,
+    chamada: (lang, e) => decVet(lang, e.v) + `\n${nomeF(fn, lang)}(v, ${tamVet(lang)});⟨cham⟩`,
+    visIni: visVet,
+    simula(M, E) {
+      const v = E.v;
+      const imp = (n, volta) => {
+        const f = M.entra(`${fn}(v, ${n})`, `imp(${n})`, { v: { ref: 'v' }, n }, volta);
+        faixaN(M, n);
+        M.P('sig', `Começa <code>${fn}(v, ${n})</code>: escrever os ${n} primeiros elementos, de <code>v[0]</code> a <code>v[${n - 1}]</code>. O vetor não é copiado: o registro guarda o {REF} <code>v</code> e o valor de <code>n</code>.`,
+          n === v.length && n >= 2 ? { q: { p: 'Em que ordem os elementos vão aparecer na tela?', r: inv
+            ? `${[...v].reverse().join(', ')}: cada chamada escreve o último elemento do seu trecho, <code>v[n - 1]</code>, <b>antes</b> de chamar para os n − 1 primeiros. Na ida, os índices vão diminuindo: ${n - 1}, ${n - 2}, …, 0.`
+            : `${v.join(', ')}: nenhuma chamada escreve na ida. A primeira a escrever é <code>${fn}(v, 1)</code>, que escreve <code>v[0]</code> logo que <code>${fn}(v, 0)</code> volta; as outras escrevem <b>na volta</b>, com os índices crescendo: 0, 1, …, ${n - 1}.` } } : {});
+        const z = n === 0;
+        M.P('base', `Caso base? <code>n == 0</code>: <code>${n} == 0</code> é <b>${z}</b>.` + (z ? ' Não há elemento para escrever.' : ''));
+        if (z) return M.ret(f, undefined, 'retB', '<code>return</code>: o trecho vazio não escreve nada. O registro sai da pilha.');
+        const escreve = quando => { M.vis.foco = [n - 1]; M.vis.ok = [...M.vis.ok, n - 1]; M.escreve(v[n - 1]); M.c.ops++; M.P('esc', `Escreve <code>v[${n - 1}] = ${v[n - 1]}</code> na tela, ${quando}.`); };
+        if (inv) escreve('<b>antes</b> da chamada recursiva, ainda na ida');
+        M.P('rec', `Chama <code>${fn}(v, ${n - 1})</code> para ${inv ? 'escrever' : 'escrever primeiro'} os ${n - 1} primeiros elementos, e espera nesta linha.`);
+        imp(n - 1, 'rec');
+        faixaN(M, n);
+        M.P('rec', `<b>Volta:</b> <code>${fn}(v, ${n - 1})</code> terminou${inv ? '' : `: v[0..${n - 2}] já está na tela`}. Esta chamada continua ${inv ? 'e não tem mais nada a fazer' : 'na linha seguinte'}, ainda com <code>n = ${n}</code>.`);
+        if (!inv) escreve('<b>depois</b> da chamada recursiva, na volta');
+        return M.ret(f, undefined, 'fim', `Fim de <code>${fn}(v, ${n})</code>: o registro sai da pilha.`);
+      };
+      imp(v.length, 'cham');
+    },
+    analise: e => `A escrita de <code>v[n - 1]</code> vem <b>${inv ? 'antes' : 'depois'}</b> da chamada recursiva, por isso o vetor sai ${inv ? '<b>de trás para frente</b>: o que está antes da chamada executa na ida, quando n ainda é grande' : '<b>na ordem dos índices</b>: o que está depois da chamada executa na volta, começando pela chamada com n = 1'}. Trocar duas linhas de lugar inverte a ordem. Para n = ${e.v.length}: ${e.v.length + 1} chamadas e ${e.v.length} escritas, O(n) de tempo e de pilha.`
+  };
+}
+ALG.impvet = algImpVet(false);
+ALG.impinv = algImpVet(true);
 
 ALG.soma = {
   nome: 'Soma de um vetor', grupo: 'Vetores', fn: ['soma'], tipo: 'int', ops: 'somas', expr: 'aninhada', vis: 'vet', ref: 'vet',
@@ -871,7 +917,7 @@ ALG.hanoi = {
   analise: e => `Para mover n discos de A para C: move n − 1 discos para o auxiliar, move o maior e traz os n − 1 de volta por cima. T(n) = 2·T(n − 1) + 1, logo são 2ⁿ − 1 = ${2 ** e.n - 1} movimentos e ${2 ** e.n - 1} chamadas para n = ${e.n}. É exponencial, mas a pilha nunca passa de n registros.`
 };
 
-const ORDEM_ALG = ['fatorial', 'potencia', 'potrapida', 'fibonacci', 'mdc', 'imprime', 'soma', 'maior', 'pesquisa', 'conta', 'busca', 'palindromo', 'hanoi'];
+const ORDEM_ALG = ['fatorial', 'potencia', 'potrapida', 'fibonacci', 'mdc', 'imprime', 'impvet', 'impinv', 'soma', 'maior', 'pesquisa', 'conta', 'busca', 'palindromo', 'hanoi'];
 
 /* ---------- código de cada algoritmo ---------- */
 function codigoFunc(alg, lang, e) {
@@ -948,7 +994,7 @@ const DIRETO = {
   potencia: e => e.b ** e.e, potrapida: e => e.b ** e.e,
   fibonacci: e => { let a = 0, b = 1; for (let q = 0; q < e.n; q++) [a, b] = [b, a + b]; return a; },
   mdc: e => { let a = e.a, b = e.b; while (b) [a, b] = [b, a % b]; return a; },
-  imprime: () => undefined, hanoi: () => undefined,
+  imprime: () => undefined, hanoi: () => undefined, impvet: () => undefined, impinv: () => undefined,
   soma: e => e.v.reduce((a, b) => a + b, 0), maior: e => Math.max(...e.v),
   pesquisa: e => e.v.includes(e.x), conta: e => e.v.filter(y => y === e.x).length,
   busca: e => e.v.indexOf(e.x) < 0 ? -1 : null,
