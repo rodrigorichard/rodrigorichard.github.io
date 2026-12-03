@@ -1,0 +1,1262 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Simulador de Recursão</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: material de aula da PUC Minas, mesmo padrão dos simuladores de Quicksort, ABP e fila.
+   IDEA: o teste de mesa de funções recursivas: cada chamada cria um registro de ativação na pilha; a chamada espera a de baixo voltar e continua de onde parou.
+   PICTURE: a pilha de registros de ativação crescendo e encolhendo, a árvore de recursão sendo preenchida com os valores devolvidos e a expressão sendo montada na ida e resolvida na volta.
+   COLOUR and TYPE: azul-marinho e dourado do template das aulas; laranja para o que está acontecendo agora; verde para o que já retornou; vermelho para o pior caso.
+   LAYOUT: escolha do algoritmo e da entrada, player fixo, código à esquerda e execução (estrutura, pilha, contadores, tela e árvore) à direita. */
+:root{color-scheme:light dark;
+ --bg:light-dark(#f6f7f9,#0e1522);--card:light-dark(#fff,#16202f);--ink:light-dark(#18202b,#e6ebf2);--mute:light-dark(#5b6573,#9aa6b6);
+ --navy:#0b2d5b;--navyink:light-dark(#0b2d5b,#a9c3e8);--gold:#c9a227;--goldcl:light-dark(#fdf6dd,#2e2810);--line:light-dark(#d9dfe8,#2a3647);
+ --no:light-dark(#e8eef7,#1d2c44);--noborda:light-dark(#0b2d5b,#7fa3d6);
+ --lar:#d9822b;--larcl:light-dark(#fcebd9,#3a2a16);--verde:#2e7d4f;--verdecl:light-dark(#dff2e6,#173323);--verdeink:light-dark(#2e7d4f,#6fcf97);
+ --verm:#b3261e;--vermcl:light-dark(#fcedec,#3b1a18);--roxo:light-dark(#6b3fa0,#b48fe0);--roxocl:light-dark(#eee6f7,#2a1f3a);
+ --codebg:light-dark(#f3f5f8,#101826)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Source Sans 3",system-ui,sans-serif;overflow-x:clip}
+header{background:var(--navy);color:#fff;border-bottom:4px solid var(--gold);padding:14px max(3vw,14px)}
+header h1{margin:0;font-size:clamp(22px,3vw,30px);line-height:1.1}
+header p{margin:4px 0 0;color:#c8d6ea;font-size:15px}
+header a{color:#fff}
+main{padding:14px max(3vw,14px) 40px;max-width:1500px;margin:auto}
+code{font-family:"JetBrains Mono",monospace;font-size:.9em}
+.ops{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.grp{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.grp+.grp{border-left:1px solid var(--line);padding-left:14px}
+.lb{font-size:14px;color:var(--mute)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{border:0;border-radius:0;min-width:56px}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed=true]{background:var(--navy);color:#fff}
+input[type=text]{font:15px "JetBrains Mono",monospace;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);min-height:40px}
+input.num{width:5.2em}input.vet{width:15em}input.txt{width:9em}
+input.erro{border-color:var(--verm);box-shadow:0 0 0 2px var(--vermcl)}
+button,select{font:600 15px "Source Sans 3",sans-serif;min-height:40px;padding:6px 12px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--navyink)}
+button.pri{background:var(--navy);color:#fff;border-color:var(--navy)}
+button.pri:hover{background:#123f7d}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:1px}
+button:disabled{opacity:.45;cursor:default}
+.dica{margin:6px 2px 0;font-size:14px;color:var(--mute)}
+.dica.erro{color:var(--verm);font-weight:600}
+.analise{margin-top:10px;padding:8px 12px;border-radius:8px;background:var(--goldcl);border-left:4px solid var(--gold);font-size:15px}
+.analise.pior{background:var(--vermcl);border-left-color:var(--verm)}
+.analise.melhor{background:var(--verdecl);border-left-color:var(--verde)}
+.player{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 12px;position:sticky;top:0;z-index:5;box-shadow:0 4px 14px rgba(11,45,91,.12)}
+.player input[type=range]{flex:1 1 200px;accent-color:var(--navy);min-height:40px}
+.cont{font:14px "JetBrains Mono",monospace;color:var(--mute);white-space:nowrap}
+.palco{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:14px;margin-top:14px;align-items:start}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.tit{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid var(--line);font-weight:700;color:var(--navyink);font-size:15px}
+.tit small{font-weight:400;color:var(--mute)}
+.tit button{min-height:32px;padding:2px 10px;font-size:13px}
+.sep{border-top:1px solid var(--line)}
+pre.cod{margin:0;padding:8px 0;background:var(--codebg);font:13.5px/1.65 "JetBrains Mono",monospace;overflow:auto}
+pre.cod div{padding:0 12px 0 10px;border-left:4px solid transparent;white-space:pre}
+pre.cod div.at{background:var(--larcl);border-left-color:var(--lar)}
+pre.cod div.esp{background:var(--no);border-left-color:var(--noborda)}
+pre.cod .n{display:inline-block;width:2.2em;color:var(--mute);opacity:.6;user-select:none}
+.kw{color:light-dark(#0b2d5b,#8fb5ec);font-weight:600}.nu{color:light-dark(#1750eb,#9ab8ff)}.st{color:light-dark(#8a4b0f,#e6b17a)}
+/* expressão e estrutura */
+.expr{margin:10px 12px 0;padding:8px 12px;border:1px dashed var(--noborda);border-radius:8px;font:600 15px/1.6 "JetBrains Mono",monospace;overflow-wrap:anywhere;background:var(--codebg)}
+.expr .rot{display:block;font:600 12px "Source Sans 3",sans-serif;color:var(--mute);margin-bottom:2px}
+.expr .v{color:var(--verdeink)}
+.vis{margin:10px 12px 0}
+.vis:empty{display:none}
+.vrow{display:flex;flex-wrap:wrap;gap:4px 4px;justify-content:center;padding-bottom:4px}
+.vc{display:flex;flex-direction:column;align-items:center;width:46px;transition:opacity .25s}
+.vc .ix{font:12px "JetBrains Mono",monospace;color:var(--mute)}
+.vc .bx{width:44px;height:38px;border:2px solid var(--noborda);border-radius:6px;background:var(--card);display:grid;place-items:center;font:700 16px "JetBrains Mono",monospace;transition:background .2s,border-color .2s}
+.vc.fora{opacity:.3}
+.vc.foco .bx{border-color:var(--lar);background:var(--larcl);box-shadow:0 0 0 3px var(--larcl)}
+.vc.ok .bx{border-color:var(--verde);background:var(--verdecl)}
+.vc.foco.ok .bx{box-shadow:0 0 0 3px var(--verdecl)}
+.vc .pt{min-height:34px;font:700 12px/1.15 "JetBrains Mono",monospace;color:var(--lar);text-align:center;white-space:nowrap}
+.vc .pt span{display:block}
+.vc .pt span.e{color:var(--navyink)}
+.vtit{font:600 13px "Source Sans 3",sans-serif;color:var(--mute);margin-bottom:4px}
+#hanoi{display:block;width:100%;max-width:520px;height:auto;margin:auto}
+.fibt{display:flex;flex-wrap:wrap;gap:4px;justify-content:center}
+.fibt div{border:1px solid var(--line);border-radius:6px;padding:2px 8px;text-align:center;font:13px "JetBrains Mono",monospace;min-width:62px}
+.fibt div b{display:block;font-size:18px}
+.fibt div.rep{border-color:var(--verm);background:var(--vermcl)}
+.fibt div.rep b{color:var(--verm)}
+.fibt div.at{border-color:var(--lar);box-shadow:0 0 0 2px var(--lar)}
+.nota{margin:10px 12px;padding:9px 12px;border-radius:8px;background:var(--larcl);border-left:4px solid var(--lar);min-height:46px}
+.nota.fim{background:var(--verdecl);border-left-color:var(--verde)}
+.pare{margin:0 12px 10px;border:2px solid var(--gold);border-radius:8px;padding:10px 12px;display:flex;flex-direction:column;gap:8px;background:light-dark(#fdf8e6,#2a2412)}
+.pare .titulo{font-weight:700;color:light-dark(#7a6110,#e6c55a);font-size:14px}
+.pare .resposta{border-top:1px dashed var(--line);padding-top:8px;margin:0}
+.pare p{margin:0}
+.pare button{align-self:flex-start}
+.baixo{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);border-top:1px solid var(--line)}
+.baixo>div{padding:8px 12px 12px}
+.baixo>div+div{border-left:1px solid var(--line)}
+h3{margin:0 0 6px;font:700 13px "Source Sans 3",sans-serif;color:var(--mute)}
+.fr{display:flex;flex-wrap:wrap;gap:5px;align-items:center;padding:4px 6px;margin-top:4px;border:1px solid var(--line);border-radius:6px;font:13px "JetBrains Mono",monospace;transition:background .2s}
+.fr.top{border-color:var(--lar);background:var(--larcl);border-width:2px}
+.fr.main{border-style:dashed}
+.fr .nm{flex:1 1 100%;color:var(--mute);font-size:12.5px;font-weight:700}
+.fr .nm small{font-weight:400;font-family:"Source Sans 3",sans-serif;font-size:12.5px;margin-left:6px}
+.fr.top .nm{color:var(--ink)}
+.c{border:1px solid var(--noborda);background:var(--card);padding:0 6px;border-radius:3px}
+.c i{font-style:normal;color:var(--mute)}
+.c.rc{border-style:dashed}
+.c.rt{border-color:var(--verde);background:var(--verdecl);color:var(--verdeink);font-weight:700}
+.cont3{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 12px;font-size:14px}
+.cont3 b{display:block;font:700 20px "JetBrains Mono",monospace;color:var(--navyink)}
+pre.tela{margin:4px 0 0;min-height:54px;max-height:170px;overflow:auto;padding:6px 10px;border-radius:6px;background:light-dark(#18202b,#060a12);color:#d6f5dd;font:13px/1.45 "JetBrains Mono",monospace}
+.arvbox{border-top:1px solid var(--line);padding:8px 12px 12px}
+.arvsc{overflow-x:auto}
+#arvRec{height:auto;display:block;margin:0 auto}
+.leg{display:flex;flex-wrap:wrap;gap:14px;font-size:14px;color:var(--mute);margin-top:10px;align-items:center}
+.leg span{display:inline-flex;align-items:center;gap:6px}
+.leg i{display:inline-block;width:16px;height:16px;border-radius:4px;border:2px solid}
+footer{max-width:1500px;margin:auto;padding:0 max(3vw,14px) 28px;color:var(--mute);font-size:14px}
+@media(max-width:1000px){.palco{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.player{position:static}.grp+.grp{border-left:0;padding-left:0}.baixo{grid-template-columns:minmax(0,1fr)}.baixo>div+div{border-left:0;border-top:1px solid var(--line)}input.vet{width:100%}.vc{width:36px}.vc .bx{width:34px;height:32px;font-size:14px}pre.cod{font-size:12.5px}}
+@media(prefers-reduced-motion:reduce){.vc,.vc .bx,.fr{transition:none}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Simulador de Recursão</h1>
+  <p>Algoritmos e Estruturas de Dados · PUC Minas · funções recursivas linha a linha, em C, C++, Java ou C#, com a pilha de registros de ativação e a árvore de recursão · <a href="index.html">todos os simuladores</a></p>
+</header>
+<main>
+  <div class="ops" role="group" aria-label="Opções">
+    <div class="grp">
+      <span class="lb">Linguagem</span>
+      <div class="seg" id="langs" role="group" aria-label="Linguagem do código">
+        <button type="button" data-l="c">C</button><button type="button" data-l="cpp">C++</button><button type="button" data-l="java">Java</button><button type="button" data-l="cs">C#</button>
+      </div>
+    </div>
+    <div class="grp">
+      <label class="lb" for="alg">Algoritmo</label>
+      <select id="alg"></select>
+      <label class="lb" for="exemplo">Exemplos</label>
+      <select id="exemplo"></select>
+    </div>
+    <div class="grp" id="entrada" role="group" aria-label="Entrada do algoritmo"></div>
+    <div class="grp"><button type="button" class="pri" id="bExec">Simular esta entrada</button></div>
+  </div>
+  <p class="dica" id="dicaEnt"></p>
+  <div class="analise" id="analise" aria-live="polite"></div>
+  <p class="dica">Na execução automática, o simulador para sozinho nos quadros <b>Pare e pense</b>: responda antes de mostrar a resposta. Use <b>←</b> e <b>→</b> para voltar e avançar.</p>
+
+  <div class="player" role="group" aria-label="Controle dos passos">
+    <button id="pIni" type="button" title="Primeiro passo" aria-label="Primeiro passo">⏮</button>
+    <button id="pAnt" type="button" title="Passo anterior (←)" aria-label="Passo anterior">◀</button>
+    <button id="pPlay" type="button" class="pri" title="Executar / pausar" aria-label="Executar ou pausar" style="min-width:150px">▶ Executar</button>
+    <button id="pPro" type="button" title="Próximo passo (→)" aria-label="Próximo passo">▶|</button>
+    <button id="pFim" type="button" title="Último passo" aria-label="Último passo">⏭</button>
+    <input type="range" id="barra" min="0" value="0" aria-label="Passo da execução">
+    <span class="cont" id="contador"></span>
+    <select id="modo" aria-label="Modo de execução"><option value="auto">Execução automática</option><option value="manual">Um passo por clique</option></select>
+    <select id="vel" aria-label="Velocidade"><option value="2000">0,5×</option><option value="1100" selected>1×</option><option value="550">2×</option><option value="250">4×</option></select>
+  </div>
+
+  <div class="palco">
+    <section class="card" aria-label="Código">
+      <div class="tit"><span>Chamada inicial (main)</span><small id="arq1"></small></div>
+      <pre class="cod" id="codCham"></pre>
+      <div class="tit sep"><span id="titFunc">Função</span><button type="button" id="bCopia" title="Copia o programa completo, pronto para compilar">Copiar programa</button></div>
+      <pre class="cod" id="codFunc"></pre>
+    </section>
+    <section class="card" aria-label="Execução">
+      <div class="tit"><span>Execução</span><small id="algNome"></small></div>
+      <div class="expr" id="expr" aria-live="polite"></div>
+      <div class="vis" id="vis"></div>
+      <div class="nota" id="nota" aria-live="polite"></div>
+      <div class="pare" id="pare" hidden>
+        <span class="titulo">Pare e pense</span>
+        <p id="pareQ"></p>
+        <button id="pareBtn" type="button">Mostrar resposta</button>
+        <p class="resposta" id="pareR" hidden></p>
+      </div>
+      <div class="baixo">
+        <div><h3>Pilha de chamadas: registros de ativação (topo embaixo)</h3><div id="pilha"></div></div>
+        <div>
+          <h3>Contadores</h3>
+          <div class="cont3">
+            <span>chamadas<b id="kCha">0</b></span>
+            <span id="rOps">operações<b id="kOps">0</b></span>
+            <span>registros na pilha agora<b id="kProf">0</b></span>
+            <span>pilha máxima<b id="kMax">0</b></span>
+          </div>
+          <h3 style="margin-top:10px">Tela</h3>
+          <pre class="tela" id="tela" aria-live="polite"></pre>
+        </div>
+      </div>
+      <div class="arvbox">
+        <h3>Árvore de recursão</h3>
+        <div class="arvsc"><svg id="arvRec" role="img" aria-label="Árvore das chamadas recursivas"></svg></div>
+      </div>
+    </section>
+  </div>
+  <div class="leg">
+    <span><i style="background:var(--larcl);border-color:var(--lar)"></i>linha em execução · chamada atual</span>
+    <span><i style="background:var(--no);border-color:var(--noborda)"></i>linha onde a chamada de baixo está esperando</span>
+    <span><i style="background:var(--larcl);border-color:var(--lar);opacity:.6"></i>chamada esperando o retorno (árvore)</span>
+    <span><i style="background:var(--verdecl);border-color:var(--verde)"></i>chamada que já retornou, com o valor devolvido</span>
+    <span><i style="background:var(--card);border-color:var(--noborda);border-style:dashed"></i>valor recebido de uma chamada recursiva</span>
+  </div>
+</main>
+<footer>Algoritmos e Estruturas de Dados · PUC Minas · Prof. Rodrigo Richard Gomes · os códigos nas quatro linguagens foram compilados e testados</footer>
+<script>
+/* ===================== núcleo: código nas 4 linguagens + geração dos passos ===================== */
+const LANGS = {
+  c: { nome: 'C', arq: 'recursao.c' }, cpp: { nome: 'C++', arq: 'recursao.cpp' },
+  java: { nome: 'Java', arq: 'Recursao.java' }, cs: { nome: 'C#', arq: 'Program.cs' }
+};
+const cap = s => s[0].toUpperCase() + s.slice(1);
+const nomeF = (fn, lang) => lang === 'cs' ? cap(fn) : fn;
+
+/* marcadores ⟨id⟩ no fim das linhas destacáveis */
+const MARCA = /\s*⟨([^⟩]+)⟩\s*$/;
+function processa(txt) {
+  const linhas = [], ids = {};
+  txt.split('\n').forEach((l, n) => {
+    const mm = l.match(MARCA);
+    if (mm) { for (const id of mm[1].split(',')) (ids[id] = ids[id] || []).push(n); l = l.replace(MARCA, ''); }
+    linhas.push(l.replace(/\s+$/, ''));
+  });
+  return { linhas, ids };
+}
+
+/* C# no estilo Allman: a chave de abertura vai para a linha de baixo */
+function allman(txt) {
+  const out = [];
+  for (const l of txt.split('\n')) {
+    const m = l.match(/^(\s*)(\S.*?)\s*\{(\s*⟨[^⟩]+⟩)?\s*$/);
+    if (m) { out.push(m[1] + m[2] + (m[3] ? m[3].trim() : '')); out.push(m[1] + '{'); }
+    else out.push(l);
+  }
+  return out.join('\n');
+}
+/* modelo único -> código de cada linguagem
+   @ = início da assinatura (static em Java/C#); BOOL, VET, STR = tipos; CH(i) = caractere; PRINT(x) e PRINTMOV = escrita */
+const TT = {
+  c: { st: '', BOOL: 'bool', VET: 'int v[]', STR: 'const char s[]' },
+  cpp: { st: '', BOOL: 'bool', VET: 'int v[]', STR: 'const string& s' },
+  java: { st: 'static ', BOOL: 'boolean', VET: 'int[] v', STR: 'String s' },
+  cs: { st: 'static ', BOOL: 'bool', VET: 'int[] v', STR: 'string s' }
+};
+const PRI = {
+  c: x => `printf("%d\\n", ${x});`, cpp: x => `cout << ${x} << endl;`,
+  java: x => `System.out.println(${x});`, cs: x => `Console.WriteLine(${x});`
+};
+const PRIB = {
+  c: x => `printf("%s\\n", ${x} ? "true" : "false");`, cpp: x => `cout << boolalpha << ${x} << endl;`,
+  java: x => `System.out.println(${x});`, cs: x => `Console.WriteLine(${x});`
+};
+const PMOV = {
+  c: 'printf("disco %d: %c -> %c\\n", n, origem, destino);',
+  cpp: 'cout << "disco " << n << ": " << origem << " -> " << destino << endl;',
+  java: 'System.out.println("disco " + n + ": " + origem + " -> " + destino);',
+  cs: 'Console.WriteLine($"disco {n}: {origem} -> {destino}");'
+};
+function traduz(t, lang, fns) {
+  const L = TT[lang];
+  let s = t.replace(/^@/gm, L.st).replace(/\bBOOL\b/g, L.BOOL).replace(/\bVET\b/g, L.VET).replace(/\bSTR\b/g, L.STR)
+    .replace(/CH\((\w+)\)/g, lang === 'java' ? 's.charAt($1)' : 's[$1]')
+    .replace(/PRINTMOV/g, PMOV[lang]).replace(/PRINT\((\w+)\);/g, (m, x) => PRI[lang](x));
+  if (lang === 'cs') { s = allman(s); for (const f of fns) s = s.replace(new RegExp('\\b' + f + '\\(', 'g'), cap(f) + '('); }
+  return s;
+}
+/* trechos do main */
+const tipoR = (t, lang) => t === 'bool' ? TT[lang].BOOL : 'int';
+const decVet = (lang, v) => lang === 'c' || lang === 'cpp'
+  ? `int v[] = { ${v.join(', ')} };\nint n = sizeof(v) / sizeof(v[0]);` : `int[] v = { ${v.join(', ')} };`;
+const tamVet = lang => ({ c: 'n', cpp: 'n', java: 'v.length', cs: 'v.Length' }[lang]);
+const decStr = (lang, s) => ({ c: 'const char s[]', cpp: 'string s', java: 'String s', cs: 'string s' }[lang]) + ` = "${s}";`;
+const ultStr = lang => ({ c: '(int) strlen(s) - 1', cpp: '(int) s.size() - 1', java: 's.length() - 1', cs: 's.Length - 1' }[lang]);
+function chamaR(lang, tipo, call, antes = '') {
+  const pr = tipo === 'bool' ? PRIB[lang]('r') : PRI[lang]('r');
+  return (antes ? antes + '\n' : '') + `${tipoR(tipo, lang)} r = ${call};⟨cham⟩\n${pr}⟨saida⟩`;
+}
+const fmt = v => v === true ? 'true' : v === false ? 'false' : String(v);
+const fmtTela = (v, lang) => typeof v === 'boolean' ? (lang === 'cs' ? (v ? 'True' : 'False') : String(v)) : String(v);
+const REF = {   // como cada linguagem passa o vetor ou a string
+  vet: { c: 'ponteiro', cpp: 'ponteiro', java: 'referência', cs: 'referência' },
+  str: { c: 'ponteiro', cpp: 'referência', java: 'referência', cs: 'referência' }
+};
+
+/* ---------- validação das entradas ---------- */
+function lerInt(txt, min, max, nome) {
+  const t = String(txt).trim();
+  if (!/^-?\d+$/.test(t)) return { erro: `${nome} deve ser um número inteiro.` };
+  const v = +t;
+  if (v < min || v > max) return { erro: `${nome} deve estar entre ${min} e ${max}.` };
+  return { v };
+}
+function lerVet(txt, minT, maxT, minV, maxV) {
+  const p = String(txt).trim().split(/[\s,;]+/).filter(Boolean);
+  if (p.length < minT || p.length > maxT || p.some(x => !/^-?\d+$/.test(x) || +x < minV || +x > maxV))
+    return { erro: `Digite de ${minT} a ${maxT} inteiros entre ${minV} e ${maxV}, separados por espaço ou vírgula.` };
+  return { v: p.map(Number) };
+}
+
+/* ---------- algoritmos ---------- */
+const ALG = {};
+
+ALG.fatorial = {
+  nome: 'Fatorial', grupo: 'Números', fn: ['fatorial'], tipo: 'int', ops: 'multiplicações', expr: 'aninhada',
+  campos: [{ id: 'n', rot: 'n', tipo: 'int', min: 0, max: 12 }],
+  dica: 'n de 0 a 12 (13! não cabe num int).',
+  exemplos: [{ rot: 'fatorial(5)', e: { n: 5 } }, { rot: 'fatorial(1): só o caso base', e: { n: 1 } }, { rot: 'fatorial(0)', e: { n: 0 } }, { rot: 'fatorial(10)', e: { n: 10 } }],
+  modelo: `@int fatorial(int n) {⟨sig⟩
+    if (n <= 1)⟨base⟩
+        return 1;⟨retB⟩
+    return n * fatorial(n - 1);⟨rec⟩
+}`,
+  raiz: e => `fatorial(${e.n})`,
+  chamada: (lang, e) => chamaR(lang, 'int', `${nomeF('fatorial', lang)}(${e.n})`),
+  simula(M, e) {
+    const fat = (n, volta) => {
+      const f = M.entra(`fatorial(${n})`, `fat(${n})`, { n }, volta);
+      M.P('sig', `Começa <code>fatorial(${n})</code>: o registro de ativação dela está no topo da pilha, com o parâmetro <code>n = ${n}</code>. Cada chamada tem o <b>seu próprio</b> <code>n</code>.`);
+      const b = n <= 1;
+      M.P('base', `Caso base? <code>n <= 1</code>: <code>${n} <= 1</code> é <b>${b}</b>.` + (b ? ' Chegamos ao caso base: aqui a resposta é conhecida sem uma nova chamada.' : ' Ainda não: o problema precisa ser reduzido.'),
+        b && n !== e.n ? { q: { p: 'O caso base vai devolver 1. Qual é a primeira multiplicação que será feita, e em qual chamada?', r: `<code>2 * 1</code>, dentro de <code>fatorial(2)</code>, que estava esperando na pilha. As multiplicações acontecem na <b>volta</b> da recursão, de baixo para cima: 2 * 1, depois 3 * 2, 4 * 6...` } } : {});
+      if (b) return M.ret(f, 1, 'retB', `<code>return 1</code>: o caso base devolve 1 sem chamar a função de novo. O registro de <code>fatorial(${n})</code> vai sair da pilha.`);
+      f.molde = `${n} * {}`;
+      M.P('rec', `Para calcular <code>n * fatorial(n - 1)</code> = <code>${n} * fatorial(${n - 1})</code>, falta o valor de <code>fatorial(${n - 1})</code>. Esta chamada <b>fica esperando</b> nesta linha e uma nova chamada vai para o topo da pilha.`,
+        n === e.n ? { q: { p: `Quando o caso base for alcançado, quantos registros de <code>fatorial</code> estarão empilhados?`, r: `${n}: de <code>fatorial(${n})</code> até <code>fatorial(1)</code>, todos esperando, além do registro do <code>main</code>. É por isso que a recursão usa memória proporcional a n.` } } : {});
+      const sub = fat(n - 1, 'rec');
+      M.recebe(f, `fatorial(${n - 1})`, sub);
+      M.c.ops++;
+      const r = n * sub;
+      M.P('rec', `<b>Volta da recursão:</b> <code>fatorial(${n - 1})</code> devolveu <b>${sub}</b>. Esta chamada continua exatamente de onde parou: <code>${n} * ${sub} = ${r}</code>.`);
+      return M.ret(f, r, 'rec', `<code>return ${r}</code>: o registro de <code>fatorial(${n})</code> sai da pilha e o valor ${r} volta para quem chamou.`);
+    };
+    return fat(e.n, 'cham');
+  },
+  analise: e => `<b>Caso base:</b> <code>n <= 1</code> devolve 1. <b>Passo recursivo:</b> n! = n × (n − 1)!, um problema do mesmo tipo, menor. ` +
+    `Para n = ${e.n}: ${Math.max(e.n, 1)} chamada${Math.max(e.n, 1) > 1 ? 's' : ''} e ${Math.max(e.n - 1, 0)} multiplicaç${e.n - 1 === 1 ? 'ão' : 'ões'}. Tempo O(n) e memória O(n), porque a pilha chega a n registros. Um <code>for</code> faz as mesmas multiplicações com memória O(1).`
+};
+
+ALG.potencia = {
+  nome: 'Potência (bᵉ)', grupo: 'Números', fn: ['potencia'], tipo: 'int', ops: 'multiplicações', expr: 'aninhada',
+  campos: [{ id: 'b', rot: 'b', tipo: 'int', min: -10, max: 10 }, { id: 'e', rot: 'e', tipo: 'int', min: 0, max: 15 }],
+  dica: 'b de −10 a 10 e e de 0 a 15, com bᵉ cabendo num int.',
+  valida: e => Math.abs(e.b ** e.e) > 2147483647 ? `${e.b}^${e.e} não cabe num int (máximo 2147483647).` : null,
+  exemplos: [{ rot: 'potencia(2, 5)', e: { b: 2, e: 5 } }, { rot: 'potencia(3, 4)', e: { b: 3, e: 4 } }, { rot: 'potencia(5, 0): caso base', e: { b: 5, e: 0 } }, { rot: 'potencia(-2, 3)', e: { b: -2, e: 3 } }, { rot: 'potencia(2, 12)', e: { b: 2, e: 12 } }],
+  modelo: `@int potencia(int b, int e) {⟨sig⟩
+    if (e == 0)⟨base⟩
+        return 1;⟨retB⟩
+    return b * potencia(b, e - 1);⟨rec⟩
+}`,
+  raiz: e => `potencia(${e.b}, ${e.e})`,
+  chamada: (lang, e) => chamaR(lang, 'int', `${nomeF('potencia', lang)}(${e.b}, ${e.e})`),
+  simula(M, E) {
+    const pot = (b, e, volta) => {
+      const f = M.entra(`potencia(${b}, ${e})`, `pot(${b},${e})`, { b, e }, volta);
+      M.P('sig', `Começa <code>potencia(${b}, ${e})</code>: novo registro de ativação com <code>b = ${b}</code> e <code>e = ${e}</code>.`);
+      const z = e === 0;
+      M.P('base', `Caso base? <code>e == 0</code>: <code>${e} == 0</code> é <b>${z}</b>.` + (z ? ' Todo número elevado a 0 vale 1.' : ''));
+      if (z) return M.ret(f, 1, 'retB', `<code>return 1</code>: b⁰ = 1. Fim do caso base.`);
+      f.molde = `${b} * {}`;
+      M.P('rec', `bᵉ = b × bᵉ⁻¹: precisa de <code>potencia(${b}, ${e - 1})</code>. Esta chamada espera nesta linha.`,
+        e === E.e ? { q: { p: `Quantas multiplicações serão feitas para calcular ${b}<sup>${e}</sup>?`, r: `${e}, uma em cada chamada que não é o caso base. São ${e + 1} chamadas ao todo. Compare com a <b>potência rápida</b>, que divide o expoente por 2.` } } : {});
+      const sub = pot(b, e - 1, 'rec');
+      M.recebe(f, `potencia(${b}, ${e - 1})`, sub);
+      M.c.ops++;
+      const r = b * sub;
+      M.P('rec', `<b>Volta:</b> <code>potencia(${b}, ${e - 1})</code> devolveu <b>${sub}</b>. Continua de onde parou: <code>${b} * ${sub} = ${r}</code>.`);
+      return M.ret(f, r, 'rec', `<code>return ${r}</code>: o registro de <code>potencia(${b}, ${e})</code> sai da pilha.`);
+    };
+    return pot(E.b, E.e, 'cham');
+  },
+  analise: e => `bᵉ = b × bᵉ⁻¹, com b⁰ = 1. Para e = ${e.e}: ${e.e + 1} chamadas e ${e.e} multiplicações. Tempo O(e) e pilha O(e).`
+};
+
+ALG.potrapida = {
+  nome: 'Potência rápida', grupo: 'Números', fn: ['potenciaRapida'], tipo: 'int', ops: 'multiplicações', expr: 'aninhada',
+  campos: [{ id: 'b', rot: 'b', tipo: 'int', min: -10, max: 10 }, { id: 'e', rot: 'e', tipo: 'int', min: 0, max: 30 }],
+  dica: 'b de −10 a 10 e e de 0 a 30, com bᵉ cabendo num int.',
+  valida: e => Math.abs(e.b ** e.e) > 2147483647 ? `${e.b}^${e.e} não cabe num int (máximo 2147483647).` : null,
+  exemplos: [{ rot: 'potenciaRapida(2, 10)', e: { b: 2, e: 10 } }, { rot: 'potenciaRapida(3, 13)', e: { b: 3, e: 13 } }, { rot: 'potenciaRapida(2, 30)', e: { b: 2, e: 30 } }, { rot: 'potenciaRapida(2, 16): e potência de 2', e: { b: 2, e: 16 } }, { rot: 'potenciaRapida(7, 1)', e: { b: 7, e: 1 } }],
+  modelo: `@int potenciaRapida(int b, int e) {⟨sig⟩
+    if (e == 0)⟨base⟩
+        return 1;⟨retB⟩
+    int p = potenciaRapida(b, e / 2);⟨rec⟩
+    if (e % 2 == 0)⟨par⟩
+        return p * p;⟨retP⟩
+    return b * p * p;⟨retI⟩
+}`,
+  raiz: e => `potenciaRapida(${e.b}, ${e.e})`,
+  chamada: (lang, e) => chamaR(lang, 'int', `${nomeF('potenciaRapida', lang)}(${e.b}, ${e.e})`),
+  simula(M, E) {
+    const pr = (b, e, volta) => {
+      const f = M.entra(`potenciaRapida(${b}, ${e})`, `pr(${b},${e})`, { b, e, p: null }, volta);
+      M.P('sig', `Começa <code>potenciaRapida(${b}, ${e})</code>: novo registro com <code>b = ${b}</code>, <code>e = ${e}</code> e a variável local <code>p</code>, ainda sem valor.`);
+      const z = e === 0;
+      M.P('base', `Caso base? <code>e == 0</code>: <code>${e} == 0</code> é <b>${z}</b>.`);
+      if (z) return M.ret(f, 1, 'retB', `<code>return 1</code>: b⁰ = 1.`);
+      const h = Math.floor(e / 2);
+      f.molde = e % 2 === 0 ? '({})²' : `${b} * ({})²`;
+      M.P('rec', `Ideia: bᵉ = (b<sup>e/2</sup>)², e ainda × b se e for ímpar. Precisa de <code>potenciaRapida(${b}, ${h})</code> (<code>e / 2 = ${e} / 2 = ${h}</code>, divisão inteira). Esta chamada espera; o resultado vai para <code>p</code>.`,
+        e === E.e ? { q: { p: `Quantas chamadas serão feitas para e = ${e}? E na potência comum?`, r: `${Math.floor(Math.log2(e)) + 2} chamadas: o expoente cai pela metade a cada chamada (${(() => { const l = []; let x = e; while (x > 0) { l.push(x); x = Math.floor(x / 2); } l.push(0); return l.join(' → '); })()}). A potência comum faria ${e + 1}. Isso é O(lg e) contra O(e).` } } : {});
+      const p = pr(b, h, 'rec');
+      M.recebe(f, `potenciaRapida(${b}, ${h})`, p);
+      f.campos.p = p;
+      M.P('rec', `<b>Volta:</b> <code>potenciaRapida(${b}, ${h})</code> devolveu <b>${p}</b>, que é guardado em <code>p</code>, no registro desta chamada.`);
+      const par = e % 2 === 0;
+      M.P('par', `<code>e % 2 == 0</code>? <code>${e} % 2 = ${e % 2}</code>: <b>${par}</b>. ${par ? 'e é par: basta elevar p ao quadrado.' : 'e é ímpar: sobrou um fator b.'}`);
+      if (par) { M.c.ops++; return M.ret(f, p * p, 'retP', `<code>return p * p</code> = <code>${p} * ${p} = ${p * p}</code>.`); }
+      M.c.ops += 2;
+      return M.ret(f, b * p * p, 'retI', `<code>return b * p * p</code> = <code>${b} * ${p} * ${p} = ${b * p * p}</code>.`);
+    };
+    return pr(E.b, E.e, 'cham');
+  },
+  analise: e => `Divide e conquista: bᵉ = (b<sup>⌊e/2⌋</sup>)² se e é par, e b × (b<sup>⌊e/2⌋</sup>)² se é ímpar. Para e = ${e.e}: ${e.e ? Math.floor(Math.log2(e.e)) + 2 : 1} chamada${e.e ? 's' : ''}, contra ${e.e + 1} da potência comum. Tempo e pilha O(lg e). Repare que a chamada recursiva é feita <b>uma vez só</b> e o resultado fica guardado em <code>p</code>: escrever <code>potenciaRapida(b, e / 2) * potenciaRapida(b, e / 2)</code> faria duas chamadas e voltaria a O(e).`
+};
+
+ALG.fibonacci = {
+  nome: 'Fibonacci', grupo: 'Números', fn: ['fibonacci'], tipo: 'int', ops: 'somas', expr: null, vis: 'fib',
+  campos: [{ id: 'n', rot: 'n', tipo: 'int', min: 0, max: 7 }],
+  dica: 'n de 0 a 7, para a árvore de recursão caber na tela.',
+  exemplos: [{ rot: 'fibonacci(4)', e: { n: 4 } }, { rot: 'fibonacci(5)', e: { n: 5 } }, { rot: 'fibonacci(7): a explosão de chamadas', e: { n: 7 } }, { rot: 'fibonacci(1): caso base', e: { n: 1 } }],
+  modelo: `@int fibonacci(int n) {⟨sig⟩
+    if (n <= 1)⟨base⟩
+        return n;⟨retB⟩
+    return fibonacci(n - 1) + fibonacci(n - 2);⟨rec⟩
+}`,
+  raiz: e => `fibonacci(${e.n})`,
+  chamada: (lang, e) => chamaR(lang, 'int', `${nomeF('fibonacci', lang)}(${e.n})`),
+  visIni: e => ({ fib: Array(e.n + 1).fill(0), atual: null }),
+  simula(M, e) {
+    let avisou = false;
+    const fibv = k => { let a = 0, b = 1; for (let q = 0; q < k; q++) [a, b] = [b, a + b]; return a; };
+    const fib = (n, volta) => {
+      M.vis.fib[n]++; M.vis.atual = n;
+      const f = M.entra(`fibonacci(${n})`, `fib(${n})`, { n }, volta);
+      const rep = M.vis.fib[n] > 1;
+      let q = {};
+      if (rep && !avisou && n >= 1) { avisou = true; q = { q: { p: `<code>fibonacci(${n})</code> já foi calculada antes. A função aproveita aquele resultado?`, r: 'Não. Quando uma chamada retorna, o registro dela sai da pilha e o valor só fica com quem chamou. Esta chamada vai refazer todo o trabalho. A tabela acima conta as repetições. Guardar os valores já calculados num vetor (memorização) evita isso.' } }; }
+      M.P('sig', `Começa <code>fibonacci(${n})</code>, com <code>n = ${n}</code>.` + (rep ? ` <b>Repetição:</b> é a ${M.vis.fib[n]}ª vez que <code>fibonacci(${n})</code> é chamada.` : ''), q);
+      const b = n <= 1;
+      M.P('base', `Caso base? <code>n <= 1</code>: <code>${n} <= 1</code> é <b>${b}</b>.`);
+      if (b) return M.ret(f, n, 'retB', `<code>return n</code>: devolve ${n} (fib(0) = 0 e fib(1) = 1).`);
+      M.P('rec', `<code>fibonacci(${n - 1}) + fibonacci(${n - 2})</code>: primeiro é avaliada <code>fibonacci(${n - 1})</code>. Esta chamada espera nesta linha, com a soma pela metade.`,
+        n === e.n ? { q: { p: `Quantas chamadas, ao todo, serão feitas para calcular <code>fibonacci(${n})</code>?`, r: `${2 * fibv(n + 1) - 1}. Cada chamada que não é caso base faz <b>duas</b> chamadas, e a árvore cresce quase como 2ⁿ. Acompanhe a tabela de repetições e a árvore.` } } : {});
+      const a = fib(n - 1, 'rec');
+      M.vis.atual = n;
+      M.recebe(f, `fibonacci(${n - 1})`, a);
+      M.P('rec', `<b>Volta:</b> <code>fibonacci(${n - 1})</code> devolveu <b>${a}</b>. O valor fica guardado no registro desta chamada enquanto ela chama <code>fibonacci(${n - 2})</code>, a segunda parcela.`);
+      const c = fib(n - 2, 'rec');
+      M.vis.atual = n;
+      M.recebe(f, `fibonacci(${n - 2})`, c);
+      M.c.ops++;
+      M.P('rec', `<b>Volta:</b> <code>fibonacci(${n - 2})</code> devolveu <b>${c}</b>. Agora a soma pode ser feita: <code>${a} + ${c} = ${a + c}</code>.`);
+      return M.ret(f, a + c, 'rec', `<code>return ${a + c}</code>: o registro de <code>fibonacci(${n})</code> sai da pilha.`);
+    };
+    return fib(e.n, 'cham');
+  },
+  analise: e => { const F = k => { let a = 0, b = 1; for (let q = 0; q < k; q++) [a, b] = [b, a + b]; return a; };
+    return `Duas chamadas recursivas por chamada: a árvore é binária. Para n = ${e.n}: <b>${2 * F(e.n + 1) - 1} chamadas</b> e ${Math.max(F(e.n + 1) - 1, 0)} somas, contra ${Math.max(e.n - 1, 0)} somas de um <code>for</code>. O número de chamadas cresce como ≈ 1,618ⁿ (exponencial), porque os mesmos valores são recalculados várias vezes. A pilha, porém, só chega a n registros: a memória é O(n).`; }
+};
+
+ALG.mdc = {
+  nome: 'MDC (Euclides)', grupo: 'Números', fn: ['mdc'], tipo: 'int', ops: 'divisões (%)', expr: 'cadeia',
+  campos: [{ id: 'a', rot: 'a', tipo: 'int', min: 0, max: 9999 }, { id: 'b', rot: 'b', tipo: 'int', min: 0, max: 9999 }],
+  dica: 'a e b de 0 a 9999.',
+  exemplos: [{ rot: 'mdc(48, 18)', e: { a: 48, b: 18 } }, { rot: 'mdc(18, 48): a < b', e: { a: 18, b: 48 } }, { rot: 'mdc(17, 5): primos entre si', e: { a: 17, b: 5 } }, { rot: 'mdc(89, 55): pior caso (Fibonacci)', e: { a: 89, b: 55 }, caso: 'pior' }, { rot: 'mdc(100, 25): melhor caso', e: { a: 100, b: 25 }, caso: 'melhor' }],
+  modelo: `@int mdc(int a, int b) {⟨sig⟩
+    if (b == 0)⟨base⟩
+        return a;⟨retB⟩
+    return mdc(b, a % b);⟨rec⟩
+}`,
+  raiz: e => `mdc(${e.a}, ${e.b})`,
+  chamada: (lang, e) => chamaR(lang, 'int', `${nomeF('mdc', lang)}(${e.a}, ${e.b})`),
+  simula(M, E) {
+    const mdc = (a, b, volta) => {
+      const f = M.entra(`mdc(${a}, ${b})`, `mdc(${a},${b})`, { a, b }, volta);
+      M.P('sig', `Começa <code>mdc(${a}, ${b})</code>, com <code>a = ${a}</code> e <code>b = ${b}</code>.`);
+      const z = b === 0;
+      M.P('base', `Caso base? <code>b == 0</code>: <code>${b} == 0</code> é <b>${z}</b>.` + (z ? ` O mdc de ${a} e 0 é o próprio ${a}.` : ''));
+      if (z) return M.ret(f, a, 'retB', `<code>return a</code>: devolve <b>${a}</b>.`);
+      M.c.ops++;
+      const r = a % b;
+      M.P('rec', `<code>a % b = ${a} % ${b} = ${r}</code>. Pelo algoritmo de Euclides, mdc(${a}, ${b}) = mdc(${b}, ${r}). Chama <code>mdc(${b}, ${r})</code> e espera.` + (a < b ? ` Como a < b, o resto é o próprio a: esta chamada só troca a ordem dos números.` : ''),
+        a === E.a && b === E.b ? { q: { p: 'Quando <code>mdc(b, a % b)</code> voltar, esta chamada ainda vai fazer alguma conta com o valor?', r: 'Não. A chamada recursiva é a <b>última</b> coisa que a função faz (recursão de cauda): o valor só é repassado. Por isso a pilha poderia ser dispensada e a função vira facilmente um <code>while</code>.' } } : {});
+      const s = mdc(b, r, 'rec');
+      M.recebe(f, `mdc(${b}, ${r})`, s);
+      M.P('rec', `<b>Volta:</b> <code>mdc(${b}, ${r})</code> devolveu <b>${s}</b>. Não há mais nada a calcular aqui.`);
+      return M.ret(f, s, 'rec', `<code>return ${s}</code>: repassa o valor e o registro de <code>mdc(${a}, ${b})</code> sai da pilha.`);
+    };
+    return mdc(E.a, E.b, 'cham');
+  },
+  caso: e => { const fib = [1, 1]; while (fib.length < 25) fib.push(fib.at(-1) + fib.at(-2)); const i = fib.indexOf(e.a); return i > 1 && fib[i - 1] === e.b ? 'pior' : (e.b !== 0 && e.a % e.b === 0) ? 'melhor' : null; },
+  analise: (e, caso) => `Algoritmo de Euclides: mdc(a, b) = mdc(b, a mod b) e mdc(a, 0) = a. É <b>recursão de cauda</b>: a chamada recursiva é a última operação, só repassa o valor. O número de chamadas é O(log min(a, b)).` +
+    (caso === 'pior' ? ' <b>Pior caso:</b> dois números de Fibonacci consecutivos, em que cada resto é o Fibonacci anterior e a redução é a mais lenta possível.' : caso === 'melhor' ? ' <b>Melhor caso:</b> b divide a, e o resto já é 0 na primeira divisão.' : '')
+};
+
+ALG.imprime = {
+  nome: 'Escrever n…1 ou 1…n', grupo: 'Números', fn: ['imprime'], tipo: 'void', ops: 'escritas', expr: 'cadeia', sep: ' → ',
+  campos: [{ id: 'n', rot: 'n', tipo: 'int', min: 0, max: 8 }, { id: 'ordem', rot: 'escrever', tipo: 'sel', op: [['antes', 'antes da chamada'], ['depois', 'depois da chamada']] }],
+  dica: 'n de 0 a 8. Compare a escrita antes e depois da chamada recursiva.',
+  exemplos: [{ rot: 'escrever antes da chamada (n = 4)', e: { n: 4, ordem: 'antes' } }, { rot: 'escrever depois da chamada (n = 4)', e: { n: 4, ordem: 'depois' } }, { rot: 'n = 0: só o caso base', e: { n: 0, ordem: 'antes' } }],
+  modelo: e => e.ordem === 'antes' ? `@void imprime(int n) {⟨sig⟩
+    if (n == 0)⟨base⟩
+        return;⟨retB⟩
+    PRINT(n);⟨esc⟩
+    imprime(n - 1);⟨rec⟩
+}⟨fim⟩` : `@void imprime(int n) {⟨sig⟩
+    if (n == 0)⟨base⟩
+        return;⟨retB⟩
+    imprime(n - 1);⟨rec⟩
+    PRINT(n);⟨esc⟩
+}⟨fim⟩`,
+  raiz: e => `imprime(${e.n})`,
+  chamada: (lang, e) => `${nomeF('imprime', lang)}(${e.n});⟨cham⟩`,
+  simula(M, E) {
+    const antes = E.ordem === 'antes';
+    const imp = (n, volta) => {
+      const f = M.entra(`imprime(${n})`, `imp(${n})`, { n }, volta);
+      M.P('sig', `Começa <code>imprime(${n})</code>, com <code>n = ${n}</code>.`,
+        n === E.n && n >= 2 ? { q: { p: `A escrita está ${antes ? 'antes' : 'depois'} da chamada recursiva. Em que ordem os números vão aparecer na tela?`, r: antes ? `${Array.from({ length: n }, (_, q) => n - q).join(', ')}: cada chamada escreve o seu n <b>na ida</b>, antes de descer.` : `${Array.from({ length: n }, (_, q) => q + 1).join(', ')}: nenhuma chamada escreve na ida. A primeira a escrever é <code>imprime(1)</code>, logo que <code>imprime(0)</code> volta, e as outras escrevem <b>na volta</b>, de baixo para cima.` } } : {});
+      const z = n === 0;
+      M.P('base', `Caso base? <code>n == 0</code>: <code>${n} == 0</code> é <b>${z}</b>.`);
+      if (z) return M.ret(f, undefined, 'retB', '<code>return</code>: o caso base não escreve nada. O registro sai da pilha.');
+      if (antes) { M.escreve(n); M.c.ops++; M.P('esc', `Escreve <b>${n}</b> na tela <b>antes</b> da chamada recursiva, ainda na ida.`); }
+      M.P('rec', `Chama <code>imprime(${n - 1})</code> e espera nesta linha.`);
+      imp(n - 1, 'rec');
+      M.P('rec', `<b>Volta:</b> <code>imprime(${n - 1})</code> terminou. Esta chamada continua na linha seguinte, ainda com <code>n = ${n}</code>.`);
+      if (!antes) { M.escreve(n); M.c.ops++; M.P('esc', `Escreve <b>${n}</b> na tela <b>depois</b> da chamada recursiva, na volta.`); }
+      return M.ret(f, undefined, 'fim', `Fim de <code>imprime(${n})</code>: a função chega ao fecha-chave e o registro sai da pilha.`);
+    };
+    imp(E.n, 'cham');
+  },
+  analise: e => `A mesma função escreve <b>${e.ordem === 'antes' ? 'em ordem decrescente' : 'em ordem crescente'}</b> só por causa da posição da escrita. O que vem <b>antes</b> da chamada recursiva executa na ida (de cima para baixo na pilha); o que vem <b>depois</b> executa na volta (de baixo para cima). São n + 1 chamadas e n escritas.`
+};
+
+/* vetores */
+const campoVet = { id: 'v', rot: 'v', tipo: 'vet', minT: 1, maxT: 10, minV: -99, maxV: 99 };
+const faixaN = (M, n) => { M.vis.ativo = [0, n - 1]; M.vis.foco = []; M.vis.ptr = n > 0 ? { 'n - 1': n - 1 } : {}; };
+const visVet = e => ({ tipo: 'vet', v: e.v.slice(), ativo: [0, e.v.length - 1], foco: [], ok: [], ptr: {} });
+
+ALG.soma = {
+  nome: 'Soma de um vetor', grupo: 'Vetores', fn: ['soma'], tipo: 'int', ops: 'somas', expr: 'aninhada', vis: 'vet', ref: 'vet',
+  campos: [campoVet], dica: 'De 1 a 10 inteiros entre −99 e 99.',
+  exemplos: [{ rot: 'v = {3, 8, 1, 6}', e: { v: [3, 8, 1, 6] } }, { rot: 'v = {5}', e: { v: [5] } }, { rot: 'v = {2, -4, 7, 10, -1, 3}', e: { v: [2, -4, 7, 10, -1, 3] } }],
+  modelo: `@int soma(VET, int n) {⟨sig⟩
+    if (n == 0)⟨base⟩
+        return 0;⟨retB⟩
+    return v[n - 1] + soma(v, n - 1);⟨rec⟩
+}`,
+  raiz: e => `soma(v, ${e.v.length})`,
+  chamada: (lang, e) => chamaR(lang, 'int', `${nomeF('soma', lang)}(v, ${tamVet(lang)})`, decVet(lang, e.v)),
+  visIni: visVet,
+  simula(M, E) {
+    const v = E.v;
+    const soma = (n, volta) => {
+      const f = M.entra(`soma(v, ${n})`, `soma(${n})`, { v: { ref: 'v' }, n }, volta);
+      faixaN(M, n);
+      M.P('sig', `Começa <code>soma(v, ${n})</code>: somar os ${n} primeiros elementos, de <code>v[0]</code> a <code>v[${n - 1}]</code>. O vetor não é copiado: o registro guarda só um {REF} para ele e o valor de <code>n</code>.`);
+      const z = n === 0;
+      M.P('base', `Caso base? <code>n == 0</code>: <code>${n} == 0</code> é <b>${z}</b>.` + (z ? ' Nenhum elemento: a soma é 0.' : ''));
+      if (z) return M.ret(f, 0, 'retB', '<code>return 0</code>: a soma de nenhum elemento é 0.');
+      M.vis.foco = [n - 1];
+      f.molde = `${v[n - 1]} + {}`;
+      M.P('rec', `Soma dos ${n} primeiros = último deles (<code>v[${n - 1}] = ${v[n - 1]}</code>) + soma dos ${n - 1} primeiros. Precisa de <code>soma(v, ${n - 1})</code>: esta chamada espera.`,
+        n === v.length && n >= 2 ? { q: { p: 'Qual elemento é somado primeiro, de fato?', r: '<code>v[0]</code>, na conta <code>v[0] + 0</code> feita por <code>soma(v, 1)</code>. Na ida nenhuma soma é feita, só chamadas; as somas acontecem na volta, de <code>v[0]</code> até <code>v[n - 1]</code>.' } } : {});
+      const s = soma(n - 1, 'rec');
+      faixaN(M, n); M.vis.foco = [n - 1];
+      M.recebe(f, `soma(v, ${n - 1})`, s);
+      M.c.ops++;
+      M.P('rec', `<b>Volta:</b> <code>soma(v, ${n - 1})</code> devolveu <b>${s}</b>. Continua: <code>v[${n - 1}] + ${s} = ${v[n - 1]} + ${s} = ${v[n - 1] + s}</code>.`);
+      return M.ret(f, v[n - 1] + s, 'rec', `<code>return ${v[n - 1] + s}</code>: a soma de v[0..${n - 1}]. O registro sai da pilha.`);
+    };
+    return soma(v.length, 'cham');
+  },
+  analise: e => `A soma de n elementos é o último mais a soma dos n − 1 primeiros; a soma de 0 elementos é 0. Para n = ${e.v.length}: ${e.v.length + 1} chamadas e ${e.v.length} somas. Tempo O(n), pilha O(n).`
+};
+
+ALG.maior = {
+  nome: 'Maior elemento', grupo: 'Vetores', fn: ['maior'], tipo: 'int', ops: 'comparações', expr: 'aninhada', vis: 'vet', ref: 'vet',
+  campos: [campoVet], dica: 'De 1 a 10 inteiros entre −99 e 99.',
+  exemplos: [{ rot: 'v = {4, 9, 2, 7}', e: { v: [4, 9, 2, 7] } }, { rot: 'v = {1, 3, 5, 7, 9}: crescente', e: { v: [1, 3, 5, 7, 9] } }, { rot: 'v = {9, 7, 5, 3, 1}: decrescente', e: { v: [9, 7, 5, 3, 1] } }, { rot: 'v = {-5}', e: { v: [-5] } }],
+  modelo: `@int maior(VET, int n) {⟨sig⟩
+    if (n == 1)⟨base⟩
+        return v[0];⟨retB⟩
+    int m = maior(v, n - 1);⟨rec⟩
+    if (v[n - 1] > m)⟨cmp⟩
+        return v[n - 1];⟨retV⟩
+    return m;⟨retM⟩
+}`,
+  raiz: e => `maior(v, ${e.v.length})`,
+  chamada: (lang, e) => chamaR(lang, 'int', `${nomeF('maior', lang)}(v, ${tamVet(lang)})`, decVet(lang, e.v)),
+  visIni: visVet,
+  simula(M, E) {
+    const v = E.v;
+    let im = 0;
+    const maior = (n, volta) => {
+      const f = M.entra(`maior(v, ${n})`, `maior(${n})`, { v: { ref: 'v' }, n, m: null }, volta);
+      faixaN(M, n);
+      M.P('sig', `Começa <code>maior(v, ${n})</code>: o maior entre <code>v[0]</code> e <code>v[${n - 1}]</code>. O registro tem o {REF} <code>v</code>, o parâmetro <code>n</code> e a variável local <code>m</code>.`);
+      const z = n === 1;
+      M.P('base', `Caso base? <code>n == 1</code>: <code>${n} == 1</code> é <b>${z}</b>.` + (z ? ' Com um único elemento, ele é o maior.' : ''),
+        z && v.length > 1 ? { q: { p: 'Por que o caso base é <code>n == 1</code>, e não <code>n == 0</code> como na soma?', r: 'Porque não existe maior elemento de um vetor vazio: não há um valor certo para devolver. Com um elemento, a resposta é ele mesmo. Por isso a função exige n ≥ 1.' } } : {});
+      if (z) { im = 0; M.vis.ok = [0]; return M.ret(f, v[0], 'retB', `<code>return v[0]</code>: devolve <b>${v[0]}</b>.`); }
+      f.molde = `max(${v[n - 1]}, {})`;
+      M.P('rec', `Primeiro descobre o maior dos ${n - 1} primeiros: chama <code>maior(v, ${n - 1})</code>. O resultado vai para <code>m</code>; até lá, esta chamada espera.`);
+      const m = maior(n - 1, 'rec');
+      faixaN(M, n);
+      M.recebe(f, `maior(v, ${n - 1})`, m);
+      f.campos.m = m;
+      M.vis.ok = [im];
+      M.P('rec', `<b>Volta:</b> <code>maior(v, ${n - 1})</code> devolveu <b>${m}</b>, guardado em <code>m</code>: o maior de v[0..${n - 2}].`);
+      M.vis.foco = [n - 1]; M.c.ops++;
+      const c = v[n - 1] > m;
+      M.P('cmp', `<code>v[n - 1] > m</code>? <code>v[${n - 1}] = ${v[n - 1]} > ${m}</code>: <b>${c}</b>.`);
+      if (c) { im = n - 1; M.vis.ok = [im]; return M.ret(f, v[n - 1], 'retV', `<code>return v[${n - 1}]</code>: o novo maior é <b>${v[n - 1]}</b>.`); }
+      return M.ret(f, m, 'retM', `<code>return m</code>: o maior continua sendo <b>${m}</b>.`);
+    };
+    return maior(v.length, 'cham');
+  },
+  analise: e => `O maior de n elementos é o maior entre o último e o maior dos n − 1 primeiros. Para n = ${e.v.length}: ${e.v.length} chamadas e ${e.v.length - 1} comparações, qualquer que seja a ordem. Tempo O(n), pilha O(n). As comparações acontecem na volta, de <code>v[1]</code> até <code>v[n − 1]</code>.`
+};
+
+ALG.pesquisa = {
+  nome: 'Pesquisa sequencial', grupo: 'Vetores', fn: ['pesquisa'], tipo: 'bool', ops: 'comparações com x', expr: 'cadeia', vis: 'vet', ref: 'vet',
+  campos: [campoVet, { id: 'x', rot: 'x', tipo: 'int', min: -99, max: 99 }], dica: 'De 1 a 10 inteiros entre −99 e 99, e o valor x procurado.',
+  exemplos: [{ rot: 'x = 6 em {3, 8, 6, 1, 5}', e: { v: [3, 8, 6, 1, 5], x: 6 } }, { rot: 'melhor caso: x é o último', e: { v: [3, 8, 6, 1, 5], x: 5 }, caso: 'melhor' }, { rot: 'pior caso: x não está', e: { v: [3, 8, 6, 1, 5], x: 4 }, caso: 'pior' }, { rot: 'x é o primeiro', e: { v: [3, 8, 6, 1, 5], x: 3 } }],
+  modelo: `@BOOL pesquisa(VET, int n, int x) {⟨sig⟩
+    if (n == 0)⟨base⟩
+        return false;⟨retF⟩
+    if (v[n - 1] == x)⟨cmp⟩
+        return true;⟨retT⟩
+    return pesquisa(v, n - 1, x);⟨rec⟩
+}`,
+  inc: { c: ['stdbool.h'] },
+  raiz: e => `pesquisa(v, ${e.v.length}, ${e.x})`,
+  chamada: (lang, e) => chamaR(lang, 'bool', `${nomeF('pesquisa', lang)}(v, ${tamVet(lang)}, ${e.x})`, decVet(lang, e.v)),
+  visIni: visVet,
+  simula(M, E) {
+    const v = E.v, x = E.x;
+    const pesq = (n, volta) => {
+      const f = M.entra(`pesquisa(v, ${n}, ${x})`, `pesq(${n})`, { v: { ref: 'v' }, n, x }, volta);
+      faixaN(M, n);
+      M.P('sig', `Começa <code>pesquisa(v, ${n}, ${x})</code>: procura ${x} entre <code>v[0]</code> e <code>v[${n - 1}]</code>.`,
+        n === v.length && n >= 2 ? { q: { p: `Se ${x} não estiver no vetor, quantas chamadas serão feitas?`, r: `${n + 1}: uma para cada tamanho, de ${n} até 0. Só a chamada com <code>n == 0</code> descobre que não há mais onde procurar.` } } : {});
+      const z = n === 0;
+      M.P('base', `Caso base? <code>n == 0</code>: <code>${n} == 0</code> é <b>${z}</b>.` + (z ? ' Não sobrou nenhum elemento.' : ''));
+      if (z) return M.ret(f, false, 'retF', `<code>return false</code>: ${x} não está no vetor.`);
+      M.vis.foco = [n - 1]; M.c.ops++;
+      const eq = v[n - 1] === x;
+      M.P('cmp', `<code>v[n - 1] == x</code>? <code>v[${n - 1}] = ${v[n - 1]} == ${x}</code>: <b>${eq}</b>.`);
+      if (eq) { M.vis.ok = [n - 1]; return M.ret(f, true, 'retT', `<code>return true</code>: achou ${x} na posição ${n - 1}. Nenhuma chamada a mais é feita.`); }
+      M.P('rec', `Não é <code>v[${n - 1}]</code>: procura nos ${n - 1} primeiros. Chama <code>pesquisa(v, ${n - 1}, ${x})</code> e espera.`);
+      const s = pesq(n - 1, 'rec');
+      faixaN(M, n);
+      M.recebe(f, `pesquisa(v, ${n - 1}, ${x})`, s);
+      M.P('rec', `<b>Volta:</b> <code>pesquisa(v, ${n - 1}, ${x})</code> devolveu <b>${s}</b>. Esta chamada só repassa a resposta.`);
+      return M.ret(f, s, 'rec', `<code>return ${s}</code>: o registro de <code>pesquisa(v, ${n}, ${x})</code> sai da pilha.`);
+    };
+    return pesq(v.length, 'cham');
+  },
+  caso: e => !e.v.includes(e.x) ? 'pior' : e.v.at(-1) === e.x ? 'melhor' : null,
+  analise: (e, caso) => `A pesquisa olha o último elemento e, se não for x, pesquisa nos n − 1 primeiros. ` +
+    (caso === 'pior' ? `<b>Pior caso:</b> ${e.x} não está no vetor. São ${e.v.length + 1} chamadas e ${e.v.length} comparações: O(n).` :
+      caso === 'melhor' ? `<b>Melhor caso:</b> ${e.x} é o último elemento: 1 chamada e 1 comparação, O(1).` :
+        `Melhor caso: x é o último elemento (1 chamada). Pior caso: x não está (n + 1 chamadas). Tempo O(n).`)
+};
+
+ALG.conta = {
+  nome: 'Contagem de ocorrências', grupo: 'Vetores', fn: ['conta'], tipo: 'int', ops: 'comparações com x', expr: null, vis: 'vet', ref: 'vet',
+  campos: [campoVet, { id: 'x', rot: 'x', tipo: 'int', min: -99, max: 99 }], dica: 'De 1 a 10 inteiros entre −99 e 99, e o valor x a contar.',
+  exemplos: [{ rot: 'quantos 2 em {2, 5, 2, 7, 2}', e: { v: [2, 5, 2, 7, 2], x: 2 } }, { rot: 'quantos 4 em {1, 4, 3}', e: { v: [1, 4, 3], x: 4 } }, { rot: 'x não aparece', e: { v: [6, 1, 8], x: 9 } }],
+  modelo: `@int conta(VET, int n, int x) {⟨sig⟩
+    if (n == 0)⟨base⟩
+        return 0;⟨retB⟩
+    int c = conta(v, n - 1, x);⟨rec⟩
+    if (v[n - 1] == x)⟨cmp⟩
+        c++;⟨inc⟩
+    return c;⟨ret⟩
+}`,
+  raiz: e => `conta(v, ${e.v.length}, ${e.x})`,
+  chamada: (lang, e) => chamaR(lang, 'int', `${nomeF('conta', lang)}(v, ${tamVet(lang)}, ${e.x})`, decVet(lang, e.v)),
+  visIni: visVet,
+  simula(M, E) {
+    const v = E.v, x = E.x;
+    const conta = (n, volta) => {
+      const f = M.entra(`conta(v, ${n}, ${x})`, `conta(${n})`, { v: { ref: 'v' }, n, x, c: null }, volta);
+      faixaN(M, n);
+      M.P('sig', `Começa <code>conta(v, ${n}, ${x})</code>: quantas vezes ${x} aparece entre <code>v[0]</code> e <code>v[${n - 1}]</code>.`);
+      const z = n === 0;
+      M.P('base', `Caso base? <code>n == 0</code>: <code>${n} == 0</code> é <b>${z}</b>.`);
+      if (z) return M.ret(f, 0, 'retB', '<code>return 0</code>: num trecho vazio, x aparece 0 vezes.');
+      M.P('rec', `Primeiro conta nos ${n - 1} primeiros: chama <code>conta(v, ${n - 1}, ${x})</code>. O resultado vai para a variável local <code>c</code>; esta chamada espera.`,
+        n === v.length && n >= 2 ? { q: { p: '<code>v[n - 1]</code> é comparado com x na ida ou na volta da recursão?', r: 'Na volta. A comparação está depois da chamada recursiva, então <code>v[0]</code> é o primeiro a ser comparado (em <code>conta(v, 1, x)</code>) e <code>v[n − 1]</code> é o último.' } } : {});
+      const s = conta(n - 1, 'rec');
+      faixaN(M, n);
+      M.recebe(f, `conta(v, ${n - 1}, ${x})`, s);
+      f.campos.c = s;
+      M.P('rec', `<b>Volta:</b> <code>conta(v, ${n - 1}, ${x})</code> devolveu <b>${s}</b>, guardado em <code>c</code>.`);
+      M.vis.foco = [n - 1]; M.c.ops++;
+      const eq = v[n - 1] === x;
+      M.P('cmp', `<code>v[n - 1] == x</code>? <code>v[${n - 1}] = ${v[n - 1]} == ${x}</code>: <b>${eq}</b>.`);
+      if (eq) { f.campos.c = s + 1; M.vis.ok = [...M.vis.ok, n - 1]; M.P('inc', `<code>c++</code>: agora <code>c = ${s + 1}</code>.`); }
+      return M.ret(f, f.campos.c, 'ret', `<code>return c</code>: ${x} aparece <b>${f.campos.c}</b> vez${f.campos.c === 1 ? '' : 'es'} em v[0..${n - 1}].`);
+    };
+    return conta(v.length, 'cham');
+  },
+  analise: e => `Diferente da pesquisa, a contagem não pode parar antes: precisa olhar todos os elementos. São sempre ${e.v.length + 1} chamadas e ${e.v.length} comparações, Θ(n). O resultado de cada chamada fica na variável local <code>c</code>, que é de cada registro de ativação.`
+};
+
+ALG.busca = {
+  nome: 'Busca binária', grupo: 'Vetores', fn: ['buscaBinaria'], tipo: 'int', ops: 'comparações com x', expr: 'cadeia', vis: 'vet', ref: 'vet',
+  campos: [{ ...campoVet, maxT: 15 }, { id: 'x', rot: 'x', tipo: 'int', min: -99, max: 99 }], dica: 'De 1 a 15 inteiros entre −99 e 99 (o vetor é ordenado automaticamente), e o valor x procurado.',
+  valida: e => { const o = e.v.slice().sort((a, b) => a - b); const mudou = o.some((y, q) => y !== e.v[q]); e.v = o; return mudou ? { aviso: 'A busca binária exige o vetor ordenado: os valores foram colocados em ordem crescente.' } : null; },
+  exemplos: [{ rot: 'x = 23 em 11 elementos', e: { v: [2, 5, 8, 12, 16, 23, 38, 56, 72, 91, 95], x: 72 } }, { rot: 'melhor caso: x no meio', e: { v: [2, 5, 8, 12, 16, 23, 38, 56, 72, 91, 95], x: 23 }, caso: 'melhor' }, { rot: 'pior caso: x não está', e: { v: [2, 5, 8, 12, 16, 23, 38, 56, 72, 91, 95], x: 60 }, caso: 'pior' }, { rot: '15 elementos, x = 1', e: { v: [1, 3, 5, 7, 9, 11, 13, 15, 17, 19, 21, 23, 25, 27, 29], x: 1 } }],
+  modelo: `@int buscaBinaria(VET, int x, int esq, int dir) {⟨sig⟩
+    if (esq > dir)⟨base⟩
+        return -1;⟨retNao⟩
+    int meio = (esq + dir) / 2;⟨meio⟩
+    if (v[meio] == x)⟨igual⟩
+        return meio;⟨retSim⟩
+    if (x < v[meio])⟨menor⟩
+        return buscaBinaria(v, x, esq, meio - 1);⟨recE⟩
+    return buscaBinaria(v, x, meio + 1, dir);⟨recD⟩
+}`,
+  raiz: e => `buscaBinaria(v, ${e.x}, 0, ${e.v.length - 1})`,
+  chamada: (lang, e) => chamaR(lang, 'int', `${nomeF('buscaBinaria', lang)}(v, ${e.x}, 0, ${tamVet(lang)} - 1)`, decVet(lang, e.v)),
+  visIni: visVet,
+  simula(M, E) {
+    const v = E.v, x = E.x;
+    const bb = (esq, dir, volta) => {
+      const f = M.entra(`buscaBinaria(v, ${x}, ${esq}, ${dir})`, `bb(${esq},${dir})`, { v: { ref: 'v' }, x, esq, dir, meio: null }, volta);
+      const mostra = meio => { M.vis.ativo = [esq, dir]; M.vis.ptr = meio == null ? { esq, dir } : { esq, meio, dir }; M.vis.foco = meio == null ? [] : [meio]; };
+      mostra(null);
+      M.P('sig', `Começa <code>buscaBinaria(v, ${x}, ${esq}, ${dir})</code>: procura ${x} no trecho de ${esq} a ${dir}` + (esq > dir ? ', que está vazio.' : ` (${dir - esq + 1} elemento${dir > esq ? 's' : ''}).`),
+        esq === 0 && dir === v.length - 1 && v.length >= 4 ? { q: { p: `Para n = ${v.length}, quantas chamadas, no máximo, a busca pode fazer?`, r: `${Math.floor(Math.log2(v.length)) + 2}: cada chamada descarta metade do trecho, e o trecho de ${v.length} elementos só pode ser dividido ${Math.floor(Math.log2(v.length)) + 1} vezes até sobrar um; a última chamada recebe o trecho vazio. A pesquisa sequencial poderia fazer ${v.length + 1}.` } } : {});
+      const vaz = esq > dir;
+      M.P('base', `Caso base? <code>esq > dir</code>: <code>${esq} > ${dir}</code> é <b>${vaz}</b>.` + (vaz ? ' O trecho ficou vazio.' : ''));
+      if (vaz) return M.ret(f, -1, 'retNao', `<code>return -1</code>: ${x} não está no vetor.`);
+      const meio = Math.floor((esq + dir) / 2);
+      f.campos.meio = meio; mostra(meio);
+      M.P('meio', `<code>meio = (esq + dir) / 2 = (${esq} + ${dir}) / 2 = ${meio}</code> (divisão inteira).`);
+      M.c.ops++;
+      const eq = v[meio] === x;
+      M.P('igual', `<code>v[meio] == x</code>? <code>v[${meio}] = ${v[meio]} == ${x}</code>: <b>${eq}</b>.`);
+      if (eq) { M.vis.ok = [meio]; return M.ret(f, meio, 'retSim', `<code>return meio</code>: achou ${x} na posição <b>${meio}</b>.`); }
+      M.c.ops++;
+      const me = x < v[meio];
+      M.P('menor', `<code>x < v[meio]</code>? <code>${x} < ${v[meio]}</code>: <b>${me}</b>. Como o vetor está ordenado, ${x} só pode estar ${me ? '<b>à esquerda</b>' : '<b>à direita</b>'} do meio.`);
+      const id = me ? 'recE' : 'recD', [ne, nd] = me ? [esq, meio - 1] : [meio + 1, dir];
+      M.P(id, `Descarta ${me ? `de ${meio} a ${dir}` : `de ${esq} a ${meio}`} e chama <code>buscaBinaria(v, ${x}, ${ne}, ${nd})</code>. Esta chamada espera.`);
+      const s = bb(ne, nd, id);
+      mostra(meio);
+      M.recebe(f, `buscaBinaria(v, ${x}, ${ne}, ${nd})`, s);
+      M.P(id, `<b>Volta:</b> a chamada devolveu <b>${s}</b>. Esta só repassa o valor.`);
+      return M.ret(f, s, id, `<code>return ${s}</code>: o registro de <code>buscaBinaria(v, ${x}, ${esq}, ${dir})</code> sai da pilha.`);
+    };
+    return bb(0, v.length - 1, 'cham');
+  },
+  caso: e => { if (!e.v.includes(e.x)) return 'pior'; return e.v[Math.floor((e.v.length - 1) / 2)] === e.x ? 'melhor' : null; },
+  analise: (e, caso) => `O vetor precisa estar <b>ordenado</b>. Cada chamada compara x com o elemento do meio e descarta metade do trecho. ` +
+    (caso === 'pior' ? `<b>Pior caso:</b> ${e.x} não está: o trecho é dividido até ficar vazio, com no máximo ⌊lg n⌋ + 2 = ${Math.floor(Math.log2(e.v.length)) + 2} chamadas. O(lg n).` :
+      caso === 'melhor' ? `<b>Melhor caso:</b> ${e.x} está exatamente no meio: 1 chamada, O(1).` :
+        `Melhor caso: x no meio (1 chamada). Pior caso: x não está, ⌊lg n⌋ + 2 = ${Math.floor(Math.log2(e.v.length)) + 2} chamadas para n = ${e.v.length}. Tempo O(lg n).`)
+};
+
+ALG.palindromo = {
+  nome: 'Palíndromo', grupo: 'Strings', fn: ['palindromo'], tipo: 'bool', ops: 'comparações de caracteres', expr: 'cadeia', vis: 'vet', ref: 'str',
+  campos: [{ id: 's', rot: 's', tipo: 'txt' }], dica: 'Até 13 letras minúsculas, sem acento e sem espaço.',
+  exemplos: [{ rot: '"arara"', e: { s: 'arara' }, caso: 'pior' }, { rot: '"reviver"', e: { s: 'reviver' } }, { rot: '"abba": tamanho par', e: { s: 'abba' } }, { rot: '"recursao": não é', e: { s: 'recursao' }, caso: 'melhor' }, { rot: '"radares": falha no meio', e: { s: 'radares' } }, { rot: '"a"', e: { s: 'a' } }],
+  modelo: `@BOOL palindromo(STR, int i, int j) {⟨sig⟩
+    if (i >= j)⟨base⟩
+        return true;⟨retT⟩
+    if (CH(i) != CH(j))⟨cmp⟩
+        return false;⟨retF⟩
+    return palindromo(s, i + 1, j - 1);⟨rec⟩
+}`,
+  inc: { c: ['stdbool.h', 'string.h'], cpp: ['string'] },
+  raiz: e => `palindromo(s, 0, ${e.s.length - 1})`,
+  chamada: (lang, e) => chamaR(lang, 'bool', `${nomeF('palindromo', lang)}(s, 0, ${ultStr(lang)})`, decStr(lang, e.s)),
+  visIni: e => ({ tipo: 'str', v: e.s.split(''), ativo: [0, e.s.length - 1], foco: [], ok: [], ptr: {} }),
+  simula(M, E) {
+    const s = E.s;
+    const pal = (i, j, volta) => {
+      const f = M.entra(`palindromo(s, ${i}, ${j})`, `pal(${i},${j})`, { s: { ref: 's' }, i, j }, volta);
+      M.vis.ativo = [i, j]; M.vis.ptr = { i, j }; M.vis.foco = [];
+      M.P('sig', `Começa <code>palindromo(s, ${i}, ${j})</code>: verifica o trecho de <code>s[${i}]</code> a <code>s[${j}]</code>, ${i > j ? 'que está vazio' : `"${s.slice(i, j + 1)}"`}.`,
+        i === 0 && s.length >= 3 ? { q: { p: `Para uma string de ${s.length} letras, quantas comparações de caracteres, no máximo, serão feitas?`, r: `${Math.floor(s.length / 2)} (⌊n/2⌋): cada chamada compara um par das pontas e anda uma posição em cada lado. ${s.length % 2 ? 'Com n ímpar, a letra do meio nunca é comparada.' : ''}` } } : {});
+      const b = i >= j;
+      M.P('base', `Caso base? <code>i >= j</code>: <code>${i} >= ${j}</code> é <b>${b}</b>.` + (b ? (i === j ? ' Sobrou uma letra só, que é palíndromo.' : ' Não sobrou nenhuma letra.') : ''));
+      if (b) return M.ret(f, true, 'retT', '<code>return true</code>: todas as pontas comparadas foram iguais.');
+      M.vis.foco = [i, j]; M.c.ops++;
+      const dif = s[i] !== s[j];
+      M.P('cmp', `<code>s[i] != s[j]</code>? <code>'${s[i]}' != '${s[j]}'</code>: <b>${dif}</b>.`);
+      if (dif) return M.ret(f, false, 'retF', `<code>return false</code>: as pontas são diferentes, então não é palíndromo. Não precisa olhar o resto.`);
+      M.vis.ok = [...M.vis.ok, i, j];
+      M.P('rec', `As pontas são iguais. Falta verificar o miolo: chama <code>palindromo(s, ${i + 1}, ${j - 1})</code> e espera.`);
+      const r = pal(i + 1, j - 1, 'rec');
+      M.vis.ativo = [i, j]; M.vis.ptr = { i, j }; M.vis.foco = [];
+      M.recebe(f, `palindromo(s, ${i + 1}, ${j - 1})`, r);
+      M.P('rec', `<b>Volta:</b> o miolo devolveu <b>${r}</b>. Esta chamada só repassa a resposta.`);
+      return M.ret(f, r, 'rec', `<code>return ${r}</code>: o registro de <code>palindromo(s, ${i}, ${j})</code> sai da pilha.`);
+    };
+    return pal(0, s.length - 1, 'cham');
+  },
+  caso: e => { const s = e.s; if (s.length >= 2 && s[0] !== s.at(-1)) return 'melhor'; return s === [...s].reverse().join('') && s.length >= 2 ? 'pior' : null; },
+  analise: (e, caso) => `A string é palíndromo se as letras das pontas são iguais e o miolo também é palíndromo. Os índices <code>i</code> e <code>j</code> andam um em direção ao outro. ` +
+    (caso === 'pior' ? `<b>Pior caso:</b> a string é palíndromo e todas as ⌊n/2⌋ = ${Math.floor(e.s.length / 2)} comparações são feitas.` :
+      caso === 'melhor' ? '<b>Melhor caso:</b> a primeira e a última letras já são diferentes: 1 comparação.' :
+        `No máximo ⌊n/2⌋ comparações e ⌊n/2⌋ + 1 chamadas: O(n).`)
+};
+
+ALG.hanoi = {
+  nome: 'Torres de Hanói', grupo: 'Clássicos', fn: ['hanoi'], tipo: 'void', ops: 'movimentos', expr: null, vis: 'hanoi',
+  campos: [{ id: 'n', rot: 'discos', tipo: 'int', min: 1, max: 4 }], dica: 'De 1 a 4 discos, levados do pino A para o pino C usando o B.',
+  exemplos: [{ rot: '2 discos', e: { n: 2 } }, { rot: '3 discos', e: { n: 3 } }, { rot: '4 discos', e: { n: 4 } }, { rot: '1 disco: caso base', e: { n: 1 } }],
+  modelo: `@void hanoi(int n, char origem, char destino, char aux) {⟨sig⟩
+    if (n == 1) {⟨base⟩
+        PRINTMOV⟨mov1⟩
+        return;⟨ret1⟩
+    }
+    hanoi(n - 1, origem, aux, destino);⟨rec1⟩
+    PRINTMOV⟨mov⟩
+    hanoi(n - 1, aux, destino, origem);⟨rec2⟩
+}⟨fim⟩`,
+  raiz: e => `hanoi(${e.n}, 'A', 'C', 'B')`,
+  chamada: (lang, e) => `${nomeF('hanoi', lang)}(${e.n}, 'A', 'C', 'B');⟨cham⟩`,
+  visIni: e => ({ pinos: { A: Array.from({ length: e.n }, (_, q) => e.n - q), B: [], C: [] }, mov: null, sub: null }),
+  simula(M, E) {
+    const mover = (n, o, d) => {
+      const disco = M.vis.pinos[o].pop();
+      if (disco !== n) throw new Error('Hanói: disco errado');
+      M.vis.pinos[d].push(disco); M.vis.mov = { disco, o, d }; M.c.ops++;
+      M.escreve(`disco ${n}: ${o} -> ${d}`);
+    };
+    const h = (n, o, d, a, volta) => {
+      const f = M.entra(`hanoi(${n}, '${o}', '${d}', '${a}')`, `${n}: ${o}→${d}`, { n, origem: `'${o}'`, destino: `'${d}'`, aux: `'${a}'` }, volta);
+      M.vis.sub = { n, o, d }; M.vis.mov = null;
+      M.P('sig', `Começa <code>hanoi(${n}, '${o}', '${d}', '${a}')</code>: levar os ${n === 1 ? 'disco 1' : `${n} discos menores`} do pino ${o} para o pino ${d}, usando ${a} como auxiliar.`,
+        n === E.n && n >= 2 ? { q: { p: `Quantos movimentos serão necessários para ${n} discos?`, r: `2<sup>${n}</sup> − 1 = ${2 ** n - 1}. Mover n discos exige mover n − 1 discos duas vezes e mais um movimento: T(n) = 2·T(n − 1) + 1.` } } : {});
+      const b = n === 1;
+      M.P('base', `Caso base? <code>n == 1</code>: <code>${n} == 1</code> é <b>${b}</b>.` + (b ? ' Um disco só pode ser movido direto.' : ''));
+      if (b) {
+        mover(1, o, d);
+        M.P('mov1', `Escreve o movimento e move o disco 1 de ${o} para ${d}.`);
+        M.vis.mov = null;
+        return M.ret(f, undefined, 'ret1', '<code>return</code>: fim do caso base. O registro sai da pilha.');
+      }
+      M.P('rec1', `Primeiro, tira do caminho os ${n - 1} disco${n - 1 > 1 ? 's' : ''} de cima do disco ${n}: <code>hanoi(${n - 1}, '${o}', '${a}', '${d}')</code> leva${n - 1 > 1 ? 'm' : ''} de ${o} para ${a}. Esta chamada espera.`);
+      h(n - 1, o, a, d, 'rec1');
+      M.vis.sub = { n, o, d };
+      M.P('rec1', `<b>Volta:</b> os ${n - 1} disco${n - 1 > 1 ? 's' : ''} menores estão no pino ${a}. O disco ${n} ficou livre.`);
+      mover(n, o, d);
+      M.P('mov', `Move o disco ${n}, o maior deste subproblema, de ${o} para ${d}.`);
+      M.vis.mov = null;
+      M.P('rec2', `Agora leva os ${n - 1} disco${n - 1 > 1 ? 's' : ''} de ${a} para ${d}, por cima do disco ${n}: <code>hanoi(${n - 1}, '${a}', '${d}', '${o}')</code>. Esta chamada espera.`);
+      h(n - 1, a, d, o, 'rec2');
+      M.vis.sub = { n, o, d };
+      M.P('rec2', `<b>Volta:</b> os ${n} discos estão no pino ${d}.`);
+      return M.ret(f, undefined, 'fim', `Fim de <code>hanoi(${n}, '${o}', '${d}', '${a}')</code>: o registro sai da pilha.`);
+    };
+    h(E.n, 'A', 'C', 'B', 'cham');
+  },
+  analise: e => `Para mover n discos de A para C: move n − 1 discos para o auxiliar, move o maior e traz os n − 1 de volta por cima. T(n) = 2·T(n − 1) + 1, logo são 2ⁿ − 1 = ${2 ** e.n - 1} movimentos e ${2 ** e.n - 1} chamadas para n = ${e.n}. É exponencial, mas a pilha nunca passa de n registros.`
+};
+
+const ORDEM_ALG = ['fatorial', 'potencia', 'potrapida', 'fibonacci', 'mdc', 'imprime', 'soma', 'maior', 'pesquisa', 'conta', 'busca', 'palindromo', 'hanoi'];
+
+/* ---------- código de cada algoritmo ---------- */
+function codigoFunc(alg, lang, e) {
+  const m = typeof alg.modelo === 'function' ? alg.modelo(e) : alg.modelo;
+  return traduz(m, lang, alg.fn);
+}
+function programa(alg, lang, e) {
+  const func = processa(codigoFunc(alg, lang, e)).linhas.join('\n');
+  const cham = processa(alg.chamada(lang, e)).linhas.join('\n');
+  const ind = (t, s) => t.split('\n').map(l => l ? s + l : l).join('\n');
+  const inc = (alg.inc && alg.inc[lang]) || [];
+  if (lang === 'c') return ['#include <stdio.h>', ...inc.map(h => `#include <${h}>`)].join('\n') + `\n\n${func}\n\nint main(void) {\n${ind(cham, '    ')}\n    return 0;\n}\n`;
+  if (lang === 'cpp') return ['#include <iostream>', ...inc.map(h => `#include <${h}>`)].join('\n') + `\nusing namespace std;\n\n${func}\n\nint main() {\n${ind(cham, '    ')}\n    return 0;\n}\n`;
+  if (lang === 'java') return `public class Recursao {\n${ind(func, '    ')}\n\n    public static void main(String[] args) {\n${ind(cham, '        ')}\n    }\n}\n`;
+  return `using System;\n\nclass Program\n{\n${ind(func, '    ')}\n\n    static void Main()\n    {\n${ind(cham, '        ')}\n    }\n}\n`;
+}
+
+/* ---------- motor: executa o algoritmo de verdade e grava os passos ---------- */
+function simula(chave, e) {
+  const alg = ALG[chave];
+  const passos = [], pilha = [], chamadas = [], tela = [];
+  const c = { cham: 0, profMax: 0, ops: 0 };
+  const vis = alg.visIni ? alg.visIni(e) : {};
+  const copia = f => ({ ...f, campos: { ...f.campos }, recs: f.recs.map(x => ({ ...x })) });
+  const M = {
+    c, vis,
+    P(id, nota, extra = {}) {
+      passos.push({ id, nota, pilha: pilha.map(copia), chamadas: chamadas.map(x => ({ ...x })), tela: tela.slice(),
+        cham: c.cham, prof: pilha.length - 1, profMax: c.profMax, ops: c.ops, vis: JSON.parse(JSON.stringify(M.vis)), ...extra });
+    },
+    entra(rot, curto, campos, volta) {
+      c.cham++;
+      const top = pilha.at(-1);
+      for (const x of chamadas) if (x.estado === 'atual') x.estado = 'ativa';
+      const nid = chamadas.length;
+      chamadas.push({ rot, curto, pai: top.nid, estado: 'atual', ret: undefined });
+      const f = { rot, campos, recs: [], nid, volta, ret: undefined };
+      pilha.push(f);
+      c.profMax = Math.max(c.profMax, pilha.length - 1);
+      return f;
+    },
+    ret(f, v, id, nota, extra) {
+      if (pilha.at(-1) !== f) throw new Error('retorno fora do topo');
+      f.ret = v; f.fim = true;
+      chamadas[f.nid].estado = 'feita'; chamadas[f.nid].ret = v;
+      M.P(id, nota, extra);
+      pilha.pop();
+      const t = pilha.at(-1);
+      if (t.nid != null) chamadas[t.nid].estado = 'atual';
+      return v;
+    },
+    recebe(f, rot, v) { f.recs.push({ rot, v }); f.recebido = v; },
+    escreve(x) { tela.push(x); }
+  };
+  pilha.push({ rot: 'main', main: true, campos: alg.tipo === 'void' ? {} : { r: null }, recs: [], nid: null });
+  const raiz = alg.raiz(e);
+  M.P('cham', `O <code>main</code> chama <code>${raiz}</code>. Antes de a função executar, é criado para ela um <b>registro de ativação</b> no topo da pilha, com os parâmetros, as variáveis locais e o lugar para onde voltar.`, { main: true });
+  const r = alg.simula(M, e);
+  if (pilha.length !== 1) throw new Error('a pilha não terminou só com o main');
+  if (alg.tipo === 'void') {
+    M.P('cham', `A chamada <code>${raiz}</code> terminou e a execução volta para o <code>main</code>. Foram ${c.cham} chamadas, com no máximo ${c.profMax} registro${c.profMax > 1 ? 's' : ''} da função na pilha ao mesmo tempo.`, { main: true, final: true, resultado: undefined });
+  } else {
+    pilha[0].campos.r = r;
+    M.P('cham', `De volta ao <code>main</code>: <code>r</code> recebe <b>${fmt(r)}</b>, o valor devolvido por <code>${raiz}</code>.`, { main: true, resultado: r });
+    M.escreve(r);
+    M.P('saida', `O valor de <code>r</code> é escrito na tela. Foram ${c.cham} chamada${c.cham > 1 ? 's' : ''}, com no máximo ${c.profMax} registro${c.profMax > 1 ? 's' : ''} da função na pilha ao mesmo tempo.`, { main: true, final: true, resultado: r });
+  }
+  return { passos, r, raiz };
+}
+
+/* funções de referência (para conferir a simulação) */
+const DIRETO = {
+  fatorial: e => { let r = 1; for (let q = 2; q <= e.n; q++) r *= q; return r; },
+  potencia: e => e.b ** e.e, potrapida: e => e.b ** e.e,
+  fibonacci: e => { let a = 0, b = 1; for (let q = 0; q < e.n; q++) [a, b] = [b, a + b]; return a; },
+  mdc: e => { let a = e.a, b = e.b; while (b) [a, b] = [b, a % b]; return a; },
+  imprime: () => undefined, hanoi: () => undefined,
+  soma: e => e.v.reduce((a, b) => a + b, 0), maior: e => Math.max(...e.v),
+  pesquisa: e => e.v.includes(e.x), conta: e => e.v.filter(y => y === e.x).length,
+  busca: e => e.v.indexOf(e.x) < 0 ? -1 : null,
+  palindromo: e => e.s === [...e.s].reverse().join('')
+};
+
+if (typeof module !== 'undefined') module.exports = { ALG, ORDEM_ALG, LANGS, processa, codigoFunc, programa, simula, DIRETO, fmtTela };
+
+/* ===================== interface ===================== */
+if (typeof document !== 'undefined') {
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+const KW = /\b(void|int|bool|boolean|char|const|string|String|static|if|return|sizeof|true|false|using|namespace|class|public)\b/g;
+const colore = l => {
+  const partes = esc(l).split(/(&quot;.*?&quot;|&#39;.&#39;)/);
+  return partes.map((t, q) => q % 2 ? `<span class="st">${t}</span>` : t.replace(KW, '<span class="kw">$1</span>').replace(/\b(\d+)\b/g, '<span class="nu">$1</span>')).join('');
+};
+const guarda = (c, v) => { try { localStorage.setItem('rec' + c, v); } catch (e) { } };
+const le = c => { try { return localStorage.getItem('rec' + c); } catch (e) { return null; } };
+
+let lang = 'c', chave = 'fatorial', ent = null, caso = null, sim = null, passos = [], k = 0, timer = null;
+let pf = null, pc = null;   // código processado: função e chamada
+if (LANGS[le('Lang')]) lang = le('Lang');
+if (ALG[le('Alg')]) chave = le('Alg');
+
+/* seletor de algoritmos */
+{
+  const grupos = {};
+  for (const ch of ORDEM_ALG) (grupos[ALG[ch].grupo] = grupos[ALG[ch].grupo] || []).push(ch);
+  $('alg').innerHTML = Object.entries(grupos).map(([g, l]) => `<optgroup label="${g}">${l.map(ch => `<option value="${ch}">${esc(ALG[ch].nome)}</option>`).join('')}</optgroup>`).join('');
+}
+
+/* nomes de função em C# começam com maiúscula */
+function trocaNomes(html) {
+  if (lang !== 'cs') return html;
+  for (const f of ALG[chave].fn) html = html.replace(new RegExp('\\b' + f + '\\(', 'g'), cap(f) + '(');
+  return html;
+}
+const refTxt = () => REF[ALG[chave].ref || 'vet'][lang];
+const textoLang = html => trocaNomes(html.replace(/\{REF\}/g, refTxt()));
+
+/* ---------------- entradas ---------------- */
+function montaEntrada() {
+  const A = ALG[chave];
+  $('entrada').innerHTML = A.campos.map(c => {
+    const id = 'in_' + c.id;
+    if (c.tipo === 'sel') return `<label class="lb" for="${id}">${c.rot}</label><select id="${id}">${c.op.map(([v, t]) => `<option value="${v}">${t}</option>`).join('')}</select>`;
+    const cls = c.tipo === 'vet' ? 'vet' : c.tipo === 'txt' ? 'txt' : 'num';
+    return `<label class="lb" for="${id}">${c.rot}${c.tipo === 'vet' ? ' (valores)' : ''}</label><input type="text" id="${id}" class="${cls}" autocomplete="off" spellcheck="false" ${c.tipo !== 'txt' ? 'inputmode="numeric"' : ''} aria-describedby="dicaEnt">`;
+  }).join('');
+  $('exemplo').innerHTML = '<option value="">escolha…</option>' + A.exemplos.map((x, q) => `<option value="${q}">${esc(trocaNomes(x.rot))}</option>`).join('');
+  $('dicaEnt').textContent = A.dica; $('dicaEnt').className = 'dica';
+  for (const c of A.campos) { const el = $('in_' + c.id); if (c.tipo !== 'sel') el.addEventListener('keydown', ev => { if (ev.key === 'Enter') { ev.preventDefault(); executar(); } }); }
+}
+function preenche(e) {
+  for (const c of ALG[chave].campos) $('in_' + c.id).value = c.tipo === 'vet' ? e[c.id].join(' ') : e[c.id];
+}
+function leEntrada() {
+  const A = ALG[chave], e = {};
+  let erro = null;
+  for (const c of A.campos) {
+    const el = $('in_' + c.id); el.classList.remove('erro');
+    let r;
+    if (c.tipo === 'sel') r = { v: el.value };
+    else if (c.tipo === 'int') r = lerInt(el.value, c.min, c.max, c.rot);
+    else if (c.tipo === 'vet') r = lerVet(el.value, c.minT, c.maxT, c.minV, c.maxV);
+    else { const t = el.value.trim().toLowerCase(); r = /^[a-z]{0,13}$/.test(t) ? { v: t } : { erro: 'Digite até 13 letras minúsculas, sem acento, sem espaço.' }; }
+    if (r.erro) { if (!erro) { erro = r.erro; el.classList.add('erro'); el.focus(); } } else e[c.id] = r.v;
+  }
+  if (erro) return { erro };
+  let aviso = null;
+  if (A.valida) { const r = A.valida(e); if (typeof r === 'string') return { erro: r }; if (r && r.aviso) aviso = r.aviso; }
+  return { e, aviso };
+}
+
+/* ---------------- código ---------------- */
+function montaCodigo() {
+  const A = ALG[chave];
+  pf = processa(codigoFunc(A, lang, ent));
+  pc = processa(A.chamada(lang, ent));
+  $('codFunc').innerHTML = pf.linhas.map((l, n) => `<div><span class="n">${n + 1}</span>${colore(l)}</div>`).join('');
+  $('codCham').innerHTML = pc.linhas.map((l, n) => `<div><span class="n">${n + 1}</span>${colore(l)}</div>`).join('');
+  $('arq1').textContent = LANGS[lang].arq;
+  $('titFunc').textContent = `Função ${nomeF(A.fn[0], lang)}`;
+  document.querySelectorAll('#langs button').forEach(b => b.setAttribute('aria-pressed', b.dataset.l === lang));
+}
+function rola(box, d) { if (d.offsetTop < box.scrollTop || d.offsetTop > box.scrollTop + box.clientHeight - 30) box.scrollTop = d.offsetTop - box.clientHeight / 2; }
+function marcaCodigo(p) {
+  const fs = $('codFunc').children, cs = $('codCham').children;
+  const at = new Set(p.main ? [] : (pf.ids[p.id] || []));
+  const topo = p.pilha.at(-1);
+  const espF = new Set(!p.main && p.pilha.length > 2 && topo.volta ? pf.ids[topo.volta] || [] : []);
+  for (let n = 0; n < fs.length; n++) fs[n].className = at.has(n) ? 'at' : espF.has(n) ? 'esp' : '';
+  const atM = new Set(p.main ? pc.ids[p.id] || [] : []), espM = new Set(p.main ? [] : pc.ids.cham || []);
+  for (let n = 0; n < cs.length; n++) cs[n].className = atM.has(n) ? 'at' : espM.has(n) ? 'esp' : '';
+  const prim = [...at][0];
+  if (prim != null) rola($('codFunc'), fs[prim]);
+}
+
+/* ---------------- expressão ---------------- */
+function expressao(p) {
+  const A = ALG[chave];
+  if (!A.expr) return '';
+  const raiz = trocaNomes(sim.raiz);
+  if (p.final) return A.tipo === 'void' ? `${esc(raiz)} <span class="v">terminou</span>` : `${esc(raiz)} = <span class="v">${esc(fmt(p.resultado))}</span>`;
+  const fr = p.pilha.slice(1);
+  if (!fr.length) return `${esc(raiz)} = ?`;
+  if (A.expr === 'cadeia') {
+    const l = fr.map(f => esc(trocaNomes(f.rot)));
+    const t = fr.at(-1);
+    if (t.ret !== undefined) l.push(`<span class="v">${esc(fmt(t.ret))}</span>`);
+    else if (t.fim) l.push('<span class="v">fim</span>');
+    return l.join(A.sep ? esc(A.sep) : ' = ');
+  }
+  const t = fr.at(-1);
+  let e = t.ret !== undefined ? `⟦${fmt(t.ret)}⟧` : t.molde && t.recebido !== undefined ? t.molde.replace('{}', `⟦${fmt(t.recebido)}⟧`) : trocaNomes(t.rot);
+  for (let q = fr.length - 2; q >= 0; q--) {
+    const m = fr[q].molde;
+    e = m.replace('{}', /\s/.test(e) && /[*+]\s*\{\}|\{\}\s*[*+]/.test(m) ? `(${e})` : e);
+  }
+  if (fr.length === 1 && t.ret === undefined && t.recebido === undefined) return `${esc(raiz)} = ?`;
+  return `${esc(raiz)} = ${esc(e).replace(/⟦(.*?)⟧/g, '<span class="v">$1</span>')}`;
+}
+
+/* ---------------- visualizações ---------------- */
+function desenhaVis(p) {
+  const A = ALG[chave], V = p.vis, box = $('vis');
+  if (A.vis === 'vet') {
+    const [a, b] = V.ativo || [0, V.v.length - 1];
+    const ptrs = q => Object.entries(V.ptr).filter(([, x]) => x === q).map(([nm]) => `<span class="${nm === 'esq' || nm === 'dir' ? 'e' : ''}">▲${esc(nm)}</span>`).join('');
+    const tit = V.tipo === 'str' ? `String s (${V.v.length} letra${V.v.length === 1 ? '' : 's'})` : `Vetor v (${V.v.length} elemento${V.v.length === 1 ? '' : 's'})` ;
+    box.innerHTML = `<div class="vtit">${tit} · em destaque, o trecho da chamada atual</div><div class="vrow" role="img" aria-label="${tit}">` + (V.v.length ? V.v.map((x, q) => {
+      const cl = ['vc']; if (q < a || q > b) cl.push('fora'); if (V.foco.includes(q)) cl.push('foco'); if (V.ok.includes(q)) cl.push('ok');
+      return `<div class="${cl.join(' ')}"><span class="ix">${q}</span><span class="bx">${esc(x)}</span><span class="pt">${ptrs(q)}</span></div>`;
+    }).join('') : '<span class="dica">string vazia</span>') + '</div>';
+  } else if (A.vis === 'fib') {
+    box.innerHTML = `<div class="vtit">Quantas vezes cada <code>${trocaNomes('fibonacci(k)')}</code> já foi chamada</div><div class="fibt">` +
+      V.fib.map((x, q) => `<div class="${x > 1 ? 'rep' : ''}${V.atual === q && !p.final ? ' at' : ''}">fib(${q})<b>${x}</b></div>`).join('') + '</div>';
+  } else if (A.vis === 'hanoi') {
+    box.innerHTML = `<div class="vtit">Pinos${V.sub && !p.final ? ` · subproblema atual: ${V.sub.n} disco${V.sub.n > 1 ? 's' : ''} de ${V.sub.o} para ${V.sub.d}` : ''}</div>` + desenhaHanoi(V, ent.n);
+  } else if (chave === 'imprime') {
+    box.innerHTML = `<div class="vtit">Escritas na tela até agora</div><div class="vrow">${p.tela.length ? p.tela.map(x => `<div class="vc"><span class="bx">${x}</span></div>`).join('') : '<span class="dica">nada escrito ainda</span>'}</div>`;
+  } else box.innerHTML = '';
+}
+function desenhaHanoi(V, N) {
+  const W = 480, H = 40 + N * 24 + 30, base = H - 26, xs = { A: 80, B: 240, C: 400 };
+  let s = `<svg id="hanoi" viewBox="0 0 ${W} ${H}" role="img" aria-label="Torres de Hanói">`;
+  s += `<rect x="10" y="${base}" width="${W - 20}" height="8" rx="3" fill="var(--noborda)"/>`;
+  for (const [nm, x] of Object.entries(xs)) {
+    s += `<rect x="${x - 4}" y="${base - N * 24 - 18}" width="8" height="${N * 24 + 18}" rx="3" fill="var(--noborda)" opacity=".55"/>`;
+    s += `<text x="${x}" y="${H - 4}" text-anchor="middle" font-family="JetBrains Mono,monospace" font-weight="700" font-size="14" fill="var(--navyink)">${nm}</text>`;
+    V.pinos[nm].forEach((d, q) => {
+      const w = 34 + d * 26, y = base - (q + 1) * 24, mv = V.mov && V.mov.disco === d && V.mov.d === nm;
+      s += `<rect x="${x - w / 2}" y="${y + 2}" width="${w}" height="21" rx="6" fill="${mv ? 'var(--lar)' : 'var(--no)'}" stroke="${mv ? 'var(--lar)' : 'var(--noborda)'}" stroke-width="2"/>`;
+      s += `<text x="${x}" y="${y + 17}" text-anchor="middle" font-family="JetBrains Mono,monospace" font-weight="700" font-size="13" fill="${mv ? '#fff' : 'var(--ink)'}">${d}</text>`;
+    });
+  }
+  if (V.mov) s += `<text x="${W / 2}" y="18" text-anchor="middle" font-family="Source Sans 3,sans-serif" font-weight="700" font-size="14" fill="var(--lar)">disco ${V.mov.disco}: ${V.mov.o} → ${V.mov.d}</text>`;
+  return s + '</svg>';
+}
+
+/* ---------------- pilha ---------------- */
+function desenhaPilha(p) {
+  const cel = (n, v, cl = '') => `<span class="c${cl}"><i>${n} </i>${v}</span>`;
+  const val = (nm, v) => v && typeof v === 'object' && v.ref ? cel(`${nm} (${refTxt()})`, `→ ${v.ref}`) : cel(nm, v == null ? '–' : esc(fmt(v)));
+  const fn = ALG[chave].fn[0];
+  $('pilha').innerHTML = p.pilha.map((f, q) => {
+    const top = q === p.pilha.length - 1;
+    let volta = '';
+    if (!f.main) {
+      const pai = p.pilha[q - 1];
+      volta = f.volta === 'cham' || pai.main ? 'volta para o main' : `volta para a linha ${(pf.ids[f.volta] || [0])[0] + 1}, em ${esc(trocaNomes(pai.rot))}`;
+    }
+    const campos = Object.entries(f.campos).map(([nm, v]) => val(nm, v)).join('');
+    const recs = f.recs.map(r => cel(esc(trocaNomes(r.rot)) + ' →', esc(fmt(r.v)), ' rc')).join('');
+    const ret = f.main ? '' : f.ret !== undefined ? cel('retorna', esc(fmt(f.ret)), ' rt') : f.fim ? cel('', 'fim', ' rt') : '';
+    return `<div class="fr${top ? ' top' : ''}${f.main ? ' main' : ''}"><span class="nm">${esc(trocaNomes(f.main ? (lang === 'cs' ? 'Main' : 'main') : f.rot))}${volta ? `<small>${volta}</small>` : ''}</span>${campos}${recs}${ret}</div>`;
+  }).join('');
+}
+
+/* ---------------- árvore de recursão ---------------- */
+function desenhaArvore(p) {
+  const svg = $('arvRec'), ch = p.chamadas;
+  if (!ch.length) { svg.setAttribute('viewBox', '0 0 300 40'); svg.style.width = '300px'; svg.innerHTML = `<text x="150" y="24" text-anchor="middle" font-size="13" fill="currentColor" opacity=".6">ainda sem chamadas</text>`; return; }
+  const filhos = ch.map(() => []);
+  ch.forEach((c, q) => { if (c.pai != null) filhos[c.pai].push(q); });
+  const folhas = filhos.filter(f => !f.length).length;
+  const rot = c => trocaNomes(folhas > 4 ? c.curto : c.rot);
+  const NW = Math.max(54, ...ch.map(c => rot(c).length * 7.4 + 14)), NH = 34, GX = NW + 10, GY = 52;
+  let folha = 0; const pos = [];
+  const lay = (q, d) => { const fs = filhos[q]; if (!fs.length) pos[q] = { x: folha++ * GX, y: d * GY }; else { fs.forEach(f => lay(f, d + 1)); pos[q] = { x: (pos[fs[0]].x + pos[fs.at(-1)].x) / 2, y: d * GY }; } };
+  lay(0, 0);
+  const W = Math.max(...pos.map(o => o.x)) + NW + 10, H = Math.max(...pos.map(o => o.y)) + NH + 10;
+  const css = getComputedStyle(document.documentElement), cor = v => css.getPropertyValue(v).trim();
+  let s = '';
+  ch.forEach((c, q) => { if (c.pai != null) s += `<line x1="${pos[c.pai].x + NW / 2 + 5}" y1="${pos[c.pai].y + NH + 5}" x2="${pos[q].x + NW / 2 + 5}" y2="${pos[q].y + 5}" stroke="${cor('--noborda')}" stroke-width="1.4"/>`; });
+  ch.forEach((c, q) => {
+    const st = { atual: [cor('--lar'), cor('--lar'), '#fff'], ativa: [cor('--larcl'), cor('--lar'), cor('--ink')], feita: [cor('--verdecl'), cor('--verde'), cor('--verdeink')] }[c.estado];
+    const x = pos[q].x + 5, y = pos[q].y + 5;
+    const seg = c.estado === 'feita' ? (c.ret !== undefined ? '= ' + fmt(c.ret) : '✓') : c.estado === 'ativa' ? 'esperando' : 'executando';
+    s += `<rect x="${x}" y="${y}" width="${NW}" height="${NH}" rx="6" fill="${st[0]}" stroke="${st[1]}" stroke-width="1.8"/>` +
+      `<text x="${x + NW / 2}" y="${y + 14}" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="12" font-weight="700" fill="${st[2]}">${esc(rot(c))}</text>` +
+      `<text x="${x + NW / 2}" y="${y + 28}" text-anchor="middle" font-family="${c.estado === 'feita' ? 'JetBrains Mono,monospace' : 'Source Sans 3,sans-serif'}" font-size="${c.estado === 'feita' ? 12 : 11}" font-weight="${c.estado === 'feita' ? 700 : 400}" fill="${st[2]}" opacity="${c.estado === 'feita' ? 1 : .85}">${esc(seg)}</text>`;
+  });
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  const cw = svg.parentNode.clientWidth - 4;
+  let esc2 = Math.min(1.1, cw / W); if (esc2 < .62) esc2 = .62;
+  svg.style.width = Math.round(W * esc2) + 'px';
+  svg.innerHTML = s;
+}
+
+/* ---------------- player ---------------- */
+const manual = () => $('modo').value === 'manual';
+function rotulo() { $('pPlay').textContent = manual() ? '▶ Executar passo' : timer ? '⏸ Pausar' : '▶ Executar'; $('pPlay').disabled = manual() && k >= passos.length - 1; $('vel').disabled = manual(); }
+function mostra() {
+  const p = passos[k];
+  marcaCodigo(p); desenhaPilha(p); desenhaArvore(p); desenhaVis(p);
+  const ex = expressao(p);
+  $('expr').hidden = !ex;
+  $('expr').innerHTML = ex ? `<span class="rot">Expressão sendo resolvida</span>${ex}` : '';
+  $('nota').innerHTML = textoLang(p.nota); $('nota').className = 'nota' + (p.final ? ' fim' : '');
+  if (p.q) { $('pare').hidden = false; $('pareQ').innerHTML = textoLang(p.q.p); $('pareR').innerHTML = textoLang(p.q.r); $('pareR').hidden = true; $('pareBtn').hidden = false; }
+  else $('pare').hidden = true;
+  $('kCha').textContent = p.cham; $('kOps').textContent = p.ops; $('kProf').textContent = p.prof; $('kMax').textContent = p.profMax;
+  $('tela').textContent = p.tela.map(x => fmtTela(x, lang)).join('\n');
+  $('barra').max = passos.length - 1; $('barra').value = k;
+  $('contador').textContent = `${k + 1}/${passos.length}`;
+  $('pIni').disabled = $('pAnt').disabled = k === 0;
+  $('pPro').disabled = $('pFim').disabled = k === passos.length - 1;
+  rotulo();
+}
+function para() { clearInterval(timer); timer = null; rotulo(); }
+function toca() {
+  if (k >= passos.length - 1) k = 0;
+  timer = setInterval(() => { if (k < passos.length - 1) { k++; mostra(); if (passos[k].q) para(); } else para(); }, +$('vel').value);
+  rotulo();
+}
+function ir(n) { para(); k = Math.max(0, Math.min(passos.length - 1, n)); mostra(); }
+
+/* ---------------- carregar ---------------- */
+function analise() {
+  const A = ALG[chave];
+  const cs = caso || (A.caso ? A.caso(ent) : null);
+  $('analise').innerHTML = textoLang(A.analise(ent, cs));
+  $('analise').className = 'analise' + (cs ? ' ' + cs : '');
+}
+function carrega(e, c) {
+  para();
+  ent = e; caso = c || null;
+  preenche(e);
+  sim = simula(chave, e); passos = sim.passos; k = 0;
+  $('algNome').textContent = ALG[chave].nome;
+  $('rOps').firstChild.textContent = ALG[chave].ops;
+  montaCodigo(); mostra(); analise();
+}
+function executar() {
+  const r = leEntrada();
+  if (r.erro) { $('dicaEnt').textContent = r.erro; $('dicaEnt').className = 'dica erro'; return; }
+  $('dicaEnt').textContent = r.aviso || ALG[chave].dica; $('dicaEnt').className = 'dica';
+  $('exemplo').value = '';
+  carrega(r.e);
+}
+function trocaAlg(ch) {
+  chave = ch; $('alg').value = ch; guarda('Alg', ch);
+  montaEntrada();
+  const x = ALG[ch].exemplos[0];
+  $('exemplo').value = '0';
+  carrega(JSON.parse(JSON.stringify(x.e)), x.caso);
+}
+
+$('alg').onchange = () => trocaAlg($('alg').value);
+$('exemplo').onchange = () => { const q = $('exemplo').value; if (q === '') return; const x = ALG[chave].exemplos[+q]; $('dicaEnt').textContent = ALG[chave].dica; $('dicaEnt').className = 'dica'; carrega(JSON.parse(JSON.stringify(x.e)), x.caso); };
+$('bExec').onclick = executar;
+document.querySelectorAll('#langs button').forEach(b => b.onclick = () => {
+  lang = b.dataset.l; guarda('Lang', lang);
+  const q = $('exemplo').value;
+  $('exemplo').innerHTML = '<option value="">escolha…</option>' + ALG[chave].exemplos.map((x, i) => `<option value="${i}">${esc(trocaNomes(x.rot))}</option>`).join('');
+  $('exemplo').value = q;
+  montaCodigo(); mostra(); analise();
+});
+$('bCopia').onclick = async () => {
+  const txt = programa(ALG[chave], lang, ent);
+  let ok = false;
+  try { await navigator.clipboard.writeText(txt); ok = true; } catch (e) { }
+  $('bCopia').textContent = ok ? 'Copiado ✓' : 'Não foi possível copiar';
+  setTimeout(() => { $('bCopia').textContent = 'Copiar programa'; }, 1800);
+};
+$('pareBtn').onclick = () => { $('pareR').hidden = false; $('pareBtn').hidden = true; };
+$('pPlay').onclick = () => { if (manual()) { if (k < passos.length - 1) { k++; mostra(); } } else timer ? para() : toca(); };
+$('pAnt').onclick = () => ir(k - 1); $('pPro').onclick = () => ir(k + 1);
+$('pIni').onclick = () => ir(0); $('pFim').onclick = () => ir(passos.length - 1);
+$('barra').oninput = ev => ir(+ev.target.value);
+$('vel').onchange = () => { if (timer) { para(); toca(); } };
+$('modo').onchange = () => { para(); guarda('Modo', $('modo').value); };
+{ const mm = le('Modo'); if (mm === 'manual' || mm === 'auto') $('modo').value = mm; }
+document.addEventListener('keydown', ev => {
+  const t = (ev.target.tagName || '').toLowerCase();
+  if (t === 'input' || t === 'select' || t === 'textarea') return;
+  if (ev.key === 'ArrowRight') { ev.preventDefault(); ir(k + 1); }
+  else if (ev.key === 'ArrowLeft') { ev.preventDefault(); ir(k - 1); }
+});
+{ let lw = -1; new ResizeObserver(en => { const w = Math.round(en[0].contentRect.width); if (w === lw) return; lw = w; requestAnimationFrame(() => { if (sim) desenhaArvore(passos[k]); }); }).observe($('arvRec').parentNode); }
+const rede = () => sim && desenhaArvore(passos[k]);
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', rede);
+new MutationObserver(rede).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+
+trocaAlg(chave);
+}
+</script>
+</body>
+</html>

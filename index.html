@@ -65,6 +65,13 @@ const SIMULADORES = [
     figura: 'vetores'
   },
   {
+    titulo: 'Recursão',
+    descricao: 'Funções recursivas linha a linha, em C, C++, Java ou C#: fatorial, potência (comum e rápida), Fibonacci, MDC, escrever antes ou depois da chamada, soma, maior, pesquisa e contagem em vetor, busca binária, palíndromo e Torres de Hanói. Mostra a pilha de registros de ativação (parâmetros, variáveis locais, valores recebidos e para onde cada chamada volta), a árvore de recursão com os valores devolvidos, a expressão sendo montada na ida e resolvida na volta, contadores de chamadas e de profundidade, casos de melhor e pior caso e perguntas para pensar durante a execução.',
+    arquivo: 'simulador-recursao.html',
+    tags: ['recursão', 'C · C++ · Java · C#', 'pilha de execução'],
+    figura: 'recursao'
+  },
+  {
     titulo: 'Árvore Binária de Pesquisa',
     descricao: 'Inserção, pesquisa, remoção, caminhamentos, mínimo e máximo, com o código da classe ArvoreBinaria, a pilha de execução e as referências desenhadas.',
     arquivo: 'simulador-abp.html',
@@ -198,6 +205,16 @@ const FIGURAS = {
     <path d="M104 16H126" stroke="var(--noborda)" stroke-width="1.6" marker-end="url(#hm)"/><path d="M164 16H176" stroke="var(--noborda)" stroke-width="1.6" marker-end="url(#hm)"/><path d="M214 16H226" stroke="var(--noborda)" stroke-width="1.6" marker-end="url(#hm)"/>
     <text x="196" y="52" text-anchor="middle" font-family="Source Sans 3,sans-serif" font-size="11.5" fill="var(--mute)">colisões encadeadas</text>
     <text x="196" y="110" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="13" font-weight="700" fill="var(--navyink, #0b2d5b)">h(x) = x % 7</text>
+  </svg>`,
+  recursao: `<svg viewBox="0 0 280 150" role="img" aria-label="Pilha de chamadas de fatorial ao lado da árvore de recursão">
+    <g font-family="JetBrains Mono,monospace" font-size="11" font-weight="700" text-anchor="middle">
+      ${[['fat(4)','e'],['fat(3)','e'],['fat(2)','e'],['fat(1)','a']].map(([t,e],k)=>`<rect x="20" y="${14+k*30}" width="84" height="24" rx="5" fill="${e==='a'?'var(--lar)':'var(--larcl)'}" stroke="var(--lar)" stroke-width="${e==='a'?2.4:1.6}"/>
+        <text x="62" y="${30+k*30}" fill="${e==='a'?'#fff':'var(--ink)'}">${t}</text>`).join('')}
+      <text x="62" y="146" font-family="Source Sans 3,sans-serif" font-size="11" font-weight="700" fill="var(--navyink)">pilha</text>
+      ${[[200,14,'4! = 24'],[200,50,'3! = 6'],[200,86,'2! = 2'],[200,122,'1! = 1']].map(([x,y,t],k)=>`${k?`<line x1="${x}" y1="${y-12}" x2="${x}" y2="${y}" stroke="var(--noborda)" stroke-width="1.6"/>`:''}<rect x="${x-46}" y="${y}" width="92" height="24" rx="6" fill="${k===3?'var(--verdecl, #dff2e6)':'var(--no)'}" stroke="${k===3?'var(--verde, #2e7d4f)':'var(--noborda)'}" stroke-width="1.8"/>
+        <text x="${x}" y="${y+16}" fill="var(--ink)">${t}</text>`).join('')}
+    </g>
+    <path d="M112 112 Q132 100 148 112" fill="none" stroke="var(--verde, #2e7d4f)" stroke-width="2.2"/>
   </svg>`,
   quick: `<svg viewBox="0 0 280 150" role="img" aria-label="Barras de um vetor sendo ordenado, com o pivô">
     <line x1="18" y1="62" x2="262" y2="62" stroke="var(--gold)" stroke-width="2" stroke-dasharray="6 4"/>
