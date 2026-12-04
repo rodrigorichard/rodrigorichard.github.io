@@ -109,7 +109,7 @@ header{position:relative}
 // Para acrescentar um simulador, copie um item desta lista e ajuste os campos.
 // "unidade" decide o grupo (veja UNIDADES); "resumo" é a linha curta do card;
 // "descricao" aparece em "Ver detalhes"; "arquivo" é o caminho do .html em relação a este index.html.
-const UNIDADES = ['Introdução à programação', 'Orientação a objetos em C++', 'Recursão e ordenação', 'Estruturas encadeadas', 'Árvores', 'Tabelas hash'];
+const UNIDADES = ['Introdução à programação', 'Orientação a objetos em C++', 'Recursividade', 'Análise de algoritmos', 'Ordenação e pesquisa', 'Tipos abstratos de dados lineares', 'Árvores', 'Tabelas e dicionários'];
 
 const SIMULADORES = [
   {
@@ -184,7 +184,7 @@ const SIMULADORES = [
   },
   {
     titulo: 'Recursão',
-    unidade: 'Recursão e ordenação',
+    unidade: 'Recursividade',
     resumo: 'Quinze algoritmos recursivos com a pilha de registros de ativação e a árvore de recursão.',
     linguagens: 'C · C++ · Java · C#',
     descricao: 'Funções recursivas linha a linha, em C, C++, Java ou C#: fatorial, potência (comum e rápida), Fibonacci, MDC, escrever antes ou depois da chamada, escrever um vetor na ordem dos índices ou invertida, soma, maior, pesquisa e contagem em vetor, busca binária, palíndromo e Torres de Hanói. Mostra a pilha de registros de ativação (parâmetros, variáveis locais, valores recebidos e para onde cada chamada volta), a árvore de recursão com os valores devolvidos, a expressão sendo montada na ida e resolvida na volta, contadores de chamadas e de profundidade, casos de melhor e pior caso e perguntas para pensar durante a execução.',
@@ -193,8 +193,38 @@ const SIMULADORES = [
     figura: 'recursao'
   },
   {
+    titulo: 'Contando operações',
+    unidade: 'Análise de algoritmos',
+    resumo: 'Quantas vezes cada laço executa em função de n, com o gráfico de crescimento e as pesquisas sequencial e binária.',
+    linguagens: 'C · C++ · Java · C#',
+    descricao: 'Introdução à análise de algoritmos: laço simples, laços aninhados, laço triangular, laço que divide por 2, n lg n e n³, além das pesquisas sequencial e binária iterativas. O contador sobe linha a linha, com inicialização, teste e atualização de cada for, e o gráfico compara a contagem para vários n com as curvas lg n, n, n lg n, n² e n³. Melhor e pior caso nas pesquisas.',
+    arquivo: 'simulador-analise.html',
+    tags: ['complexidade', 'notação O', 'pesquisa'],
+    figura: 'analise'
+  },
+  {
+    titulo: 'Bolha, Seleção e Inserção',
+    unidade: 'Ordenação e pesquisa',
+    resumo: 'Os três métodos elementares de ordenação linha a linha, contando comparações e movimentações.',
+    linguagens: 'C · C++ · Java · C#',
+    descricao: 'BubbleSort (com e sem parada antecipada), SelectionSort e InsertionSort no mesmo vetor, escolhido ou digitado (aleatório, ordenado, inverso, com repetidos, quase ordenado): barras e caixas do vetor, as posições comparadas e movimentadas, o trecho já ordenado, as variáveis da função e a análise de melhor e pior caso.',
+    arquivo: 'simulador-ordenacao-elementar.html',
+    tags: ['ordenação', 'O(n²)'],
+    figura: 'elementar'
+  },
+  {
+    titulo: 'Mergesort',
+    unidade: 'Ordenação e pesquisa',
+    resumo: 'Divisão ao meio e intercalação com vetor auxiliar, com a pilha de chamadas e a árvore de recursão.',
+    linguagens: 'C · C++ · Java · C#',
+    descricao: 'O Mergesort linha a linha: as chamadas mergesort(v, esq, dir) dividindo o vetor, a intercalação das metades ordenadas no vetor auxiliar e a cópia de volta, a pilha de registros de ativação de mergesort e intercala, a árvore de recursão e os contadores de comparações e movimentações.',
+    arquivo: 'simulador-mergesort.html',
+    tags: ['ordenação', 'recursão'],
+    figura: 'merge'
+  },
+  {
     titulo: 'Quicksort',
-    unidade: 'Recursão e ordenação',
+    unidade: 'Ordenação e pesquisa',
     resumo: 'O Quicksort linha a linha, com três partições, cinco escolhas de pivô e a árvore de recursão.',
     linguagens: 'C · Java · C# · Python',
     descricao: 'O Quicksort linha a linha, em C, Java, C# ou Python, com partição de Hoare, Lomuto ou Sedgewick e escolha do tamanho e da ordem inicial do vetor e do pivô (meio, primeiro, último, mediana de três ou aleatório): o vetor com i, j, esq e dir, as comparações com o pivô, as trocas animadas, a pilha de chamadas e a árvore de recursão.',
@@ -203,8 +233,48 @@ const SIMULADORES = [
     figura: 'quick'
   },
   {
-    titulo: 'Fila encadeada (CFila)',
-    unidade: 'Estruturas encadeadas',
+    titulo: 'Heapsort',
+    unidade: 'Ordenação e pesquisa',
+    resumo: 'O heap como árvore e como vetor ao mesmo tempo: construção do heap e retirada do maior.',
+    linguagens: 'C · C++ · Java · C#',
+    descricao: 'O Heapsort linha a linha: o vetor desenhado como árvore binária quase completa (filhos em 2i + 1 e 2i + 2) e como vetor, a fase de construção do heap de baixo para cima, a troca do maior com o fim e o refaz descendo pela árvore, com a posição guardada em x, a parte já ordenada e os contadores.',
+    arquivo: 'simulador-heapsort.html',
+    tags: ['ordenação', 'heap'],
+    figura: 'heap'
+  },
+  {
+    titulo: 'Comparação dos métodos de ordenação',
+    unidade: 'Ordenação e pesquisa',
+    resumo: 'Os seis métodos correndo no mesmo vetor, com tabela-resumo e o crescimento em função de n.',
+    linguagens: '',
+    descricao: 'Bolha, Seleção, Inserção, Mergesort, Quicksort e Heapsort ordenando o mesmo vetor (aleatório, ordenado, inverso, quase ordenado ou com repetidos), cada passo da corrida sendo uma comparação ou movimentação. Tabela com as contagens, a complexidade de melhor, médio e pior caso, a estabilidade e a memória extra, e um gráfico do trabalho de cada método para n até 200.',
+    arquivo: 'simulador-comparacao-ordenacao.html',
+    tags: ['ordenação', 'complexidade'],
+    figura: 'corrida'
+  },
+  {
+    titulo: 'Lista, pilha e fila com vetor',
+    unidade: 'Tipos abstratos de dados lineares',
+    resumo: 'Deslocamentos na lista, topo da pilha e fila circular com Frente e Tras, sobre um vetor de tamanho fixo.',
+    linguagens: 'C#',
+    descricao: 'As classes CListaVetor, CPilhaVetor e CFilaVetor executadas operação a operação: inserir e remover no início, no fim ou numa posição, empilhar e desempilhar, enfileirar e desenfileirar com os índices dando a volta (%), as exceções de estrutura cheia ou vazia, o objeto e o vetor Itens no heap e a pilha de execução.',
+    arquivo: 'simulador-tads-vetor.html',
+    tags: ['lista', 'pilha', 'fila circular'],
+    figura: 'tadvet'
+  },
+  {
+    titulo: 'Estruturas encadeadas',
+    unidade: 'Tipos abstratos de dados lineares',
+    resumo: 'CLista, CPilha, CFila e CListaDup: as células no heap e as referências mudando a cada operação.',
+    linguagens: 'C#',
+    descricao: 'Lista, pilha, fila e lista duplamente encadeada com CCelula e CCelulaDup, no estilo das ClassesAED: inserir e remover no começo e no fim, empilhar, desempilhar, enfileirar e desenfileirar, com a célula cabeça, as setas Prox e Ant, as variáveis aux e nova, as células que viram lixo e a comparação do custo de remover do fim na lista simples e na dupla.',
+    arquivo: 'simulador-encadeadas.html',
+    tags: ['CCelula', 'célula cabeça', 'lista dupla'],
+    figura: 'encadeadas'
+  },
+  {
+    titulo: 'Fila encadeada: teste de mesa',
+    unidade: 'Tipos abstratos de dados lineares',
     resumo: 'Teste de mesa de um programa que usa a CFila<int>, com pilha de execução, heap e célula cabeça.',
     linguagens: 'C#',
     descricao: 'Teste de mesa de um programa que usa a CFila<int>: Enfileira, Desenfileira, Peek, Contem e foreach, com a pilha de execução, o heap, a célula cabeça e perguntas para pensar durante a execução.',
@@ -244,17 +314,82 @@ const SIMULADORES = [
   },
   {
     titulo: 'Tabela Hash',
-    unidade: 'Tabelas hash',
+    unidade: 'Tabelas e dicionários',
     resumo: 'Área de reserva, rehash e lista encadeada para tratar colisões, com o fator de carga.',
     linguagens: 'C# · Java',
     descricao: 'As técnicas de tratamento de colisões da Unidade VII: hash direta com área de reserva, hash direta com rehash e hash indireta com lista encadeada, em C# ou Java. Mostra a posição examinada (livre ou ocupada), o contador de comparações com x, o fator de carga e os exemplos dos slides prontos para executar.',
     arquivo: 'simulador-hash.html',
     tags: ['Unidade VII', 'colisões'],
     figura: 'hash'
+  },
+  {
+    titulo: 'Dicionário (chave → valor)',
+    unidade: 'Tabelas e dicionários',
+    resumo: 'Tabela hash com pares chave → valor: o cálculo do hash de um texto, as colisões e a atualização de chaves.',
+    linguagens: 'C# · Java',
+    descricao: 'Um dicionário implementado como tabela hash com listas encadeadas: Inserir (que atualiza o valor se a chave já existe), Pesquisar e Remover, com o cálculo h = (31 · h + caractere) % m caractere a caractere, as listas de colisão, o fator de carga e a exceção quando a chave não existe.',
+    arquivo: 'simulador-dicionario.html',
+    tags: ['dicionário', 'colisões'],
+    figura: 'dicionario'
   }
 ];
 
 const FIGURAS = {
+  analise: `<svg viewBox="0 0 280 150" role="img" aria-label="Gráfico com as curvas lg n, n, n lg n e n ao quadrado">
+    <g font-family="Source Sans 3,sans-serif" font-size="11" font-weight="700">
+      <path d="M30 128H262M30 128V14" stroke="var(--mute)" stroke-width="1.5" fill="none"/>
+      ${[['n²', x => x * x / 9.5, 'var(--verm)'], ['n lg n', x => x * Math.log2(x + 1) / 3, 'var(--lar)'], ['n', x => x * 2.2, 'var(--navyink)'], ['lg n', x => Math.log2(x + 1) * 7, 'var(--verde)']].map(([nm, f, c]) => { let d = ''; let ult = null; for (let x = 0; x <= 46; x++) { const y = f(x); if (y > 108) break; d += (d ? 'L' : 'M') + (30 + x * 4.8).toFixed(1) + ' ' + (128 - y).toFixed(1); ult = [30 + x * 4.8, 128 - y]; } return `<path d="${d}" stroke="${c}" stroke-width="2.4" fill="none"/><text x="${ult[0] + 4}" y="${ult[1] + 4}" fill="${c}">${nm}</text>`; }).join('')}
+      <circle cx="102" cy="84" r="5" fill="var(--lar)"/><text x="146" y="142" fill="var(--mute)" font-weight="400">n</text>
+    </g>
+  </svg>`,
+  elementar: `<svg viewBox="0 0 280 150" role="img" aria-label="Barras de um vetor com dois elementos sendo comparados e o fim já ordenado">
+    ${[42, 70, 28, 88, 55, 96, 108, 120].map((h, k) => `<rect x="${22 + k * 30}" y="${132 - h}" width="24" height="${h}" rx="3" fill="${k >= 6 ? 'var(--verdecl)' : k === 2 || k === 3 ? 'var(--larcl)' : 'var(--no)'}" stroke="${k >= 6 ? 'var(--verde)' : k === 2 || k === 3 ? 'var(--lar)' : 'var(--noborda)'}" stroke-width="2"/>`).join('')}
+    <path d="M94 52 Q109 30 124 40" stroke="var(--lar)" stroke-width="2" fill="none"/><text x="110" y="24" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="12" font-weight="700" fill="var(--lar)">&gt;?</text>
+  </svg>`,
+  merge: `<svg viewBox="0 0 280 150" role="img" aria-label="Duas metades ordenadas sendo intercaladas num vetor auxiliar">
+    <g font-family="JetBrains Mono,monospace" font-size="12" font-weight="700" text-anchor="middle">
+      ${[3, 27, 38, 43, 9, 10, 15, 82].map((v, k) => `<rect x="${20 + k * 31 + (k > 3 ? 8 : 0)}" y="18" width="27" height="26" rx="4" fill="${k === 0 || k === 4 ? 'var(--larcl)' : 'var(--no)'}" stroke="${k === 0 || k === 4 ? 'var(--lar)' : 'var(--noborda)'}" stroke-width="2"/><text x="${33 + k * 31 + (k > 3 ? 8 : 0)}" y="36" fill="var(--ink)">${v}</text>`).join('')}
+      ${[3, 9, 10, '', '', '', '', ''].map((v, k) => `<rect x="${24 + k * 31}" y="100" width="27" height="26" rx="4" fill="${v === '' ? 'var(--card)' : 'var(--roxocl)'}" stroke="${v === '' ? 'var(--noborda)' : 'var(--roxo)'}" stroke-width="2" ${v === '' ? 'stroke-dasharray="4 3"' : ''}/><text x="${37 + k * 31}" y="118" fill="var(--ink)">${v}</text>`).join('')}
+      <path d="M33 46 L37 96M161 46 L68 96" stroke="var(--roxo)" stroke-width="1.6" fill="none"/>
+      <text x="140" y="80" font-family="Source Sans 3,sans-serif" font-size="11" fill="var(--mute)">aux</text>
+    </g>
+  </svg>`,
+  heap: `<svg viewBox="0 0 280 150" role="img" aria-label="Heap desenhado como árvore e como vetor">
+    <g font-family="JetBrains Mono,monospace" font-size="12" font-weight="700" text-anchor="middle">
+      <path d="M140 22L96 56M140 22L184 56M96 56L72 88M96 56L120 88" stroke="var(--noborda)" stroke-width="1.8"/>
+      ${[[140, 22, 16], [96, 56, 9], [184, 56, 10], [72, 88, 4], [120, 88, 7]].map(([x, y, v], k) => `<circle cx="${x}" cy="${y}" r="14" fill="${k === 0 ? 'var(--larcl)' : 'var(--no)'}" stroke="${k === 0 ? 'var(--lar)' : 'var(--noborda)'}" stroke-width="2"/><text x="${x}" y="${y + 4}" fill="var(--ink)">${v}</text>`).join('')}
+      ${[16, 9, 10, 4, 7].map((v, k) => `<rect x="${66 + k * 30}" y="112" width="26" height="24" rx="4" fill="${k === 0 ? 'var(--larcl)' : 'var(--no)'}" stroke="${k === 0 ? 'var(--lar)' : 'var(--noborda)'}" stroke-width="2"/><text x="${79 + k * 30}" y="129" fill="var(--ink)">${v}</text>`).join('')}
+    </g>
+  </svg>`,
+  corrida: `<svg viewBox="0 0 280 150" role="img" aria-label="Corrida entre métodos de ordenação com barras de progresso">
+    <g font-family="Source Sans 3,sans-serif" font-size="11" font-weight="700">
+      ${[['Merge', 1, 'var(--verde)'], ['Quick', .92, 'var(--verm)'], ['Heap', .74, 'var(--gold)'], ['Inserção', .48, 'var(--lar)'], ['Bolha', .3, 'var(--navyink)']].map(([nm, p, c], k) => `<text x="16" y="${28 + k * 25}" fill="var(--ink)">${nm}</text><rect x="74" y="${18 + k * 25}" width="186" height="12" rx="6" fill="var(--line)"/><rect x="74" y="${18 + k * 25}" width="${186 * p}" height="12" rx="6" fill="${c}"/>`).join('')}
+    </g>
+  </svg>`,
+  tadvet: `<svg viewBox="0 0 280 150" role="img" aria-label="Vetor de uma fila circular com Frente e Tras">
+    <g font-family="JetBrains Mono,monospace" font-size="12" font-weight="700" text-anchor="middle">
+      ${[8, '', '', 5, 1, 6].map((v, k) => `<rect x="${32 + k * 36}" y="54" width="32" height="32" rx="4" fill="${v === '' ? 'var(--card)' : 'var(--no)'}" stroke="var(--noborda)" stroke-width="2" ${v === '' ? 'stroke-dasharray="4 3"' : ''}/><text x="${48 + k * 36}" y="75" fill="var(--ink)">${v}</text><text x="${48 + k * 36}" y="48" font-size="10" fill="var(--mute)" font-weight="400">${k}</text>`).join('')}
+      <text x="156" y="106" fill="var(--lar)">▲Frente</text><text x="84" y="106" fill="var(--navyink)">▲Tras</text>
+      <path d="M244 92 Q262 130 140 132 Q30 132 44 92" stroke="var(--noborda)" stroke-width="1.6" fill="none" stroke-dasharray="4 3"/>
+      <text x="140" y="146" font-family="Source Sans 3,sans-serif" font-size="10" font-weight="400" fill="var(--mute)">% Itens.Length: o índice dá a volta</text>
+    </g>
+  </svg>`,
+  encadeadas: `<svg viewBox="0 0 280 150" role="img" aria-label="Lista duplamente encadeada com setas Prox e Ant">
+    <g font-family="JetBrains Mono,monospace" font-size="12" font-weight="700" text-anchor="middle">
+      ${[['–', true], [4], [9]].map(([v, cab], k) => `<rect x="${16 + k * 88}" y="58" width="68" height="30" fill="${cab ? 'var(--line)' : 'var(--card)'}" stroke="var(--noborda)" stroke-width="2"/><path d="M${36 + k * 88} 58v30M${64 + k * 88} 58v30" stroke="var(--noborda)" stroke-width="1.5"/><text x="${50 + k * 88}" y="78" fill="${cab ? 'var(--mute)' : 'var(--ink)'}">${v}</text>`).join('')}
+      <path d="M76 66H102M164 66H190" stroke="var(--navyink)" stroke-width="2"/><path d="M98 62l6 4-6 4M186 62l6 4-6 4" fill="var(--navyink)"/>
+      <path d="M112 80H86M200 80H174" stroke="var(--verde)" stroke-width="2"/><path d="M90 76l-6 4 6 4M178 76l-6 4 6 4" fill="var(--verde)"/>
+      <text x="50" y="40" fill="var(--navyink)">Primeira</text><text x="226" y="40" fill="var(--navyink)">Ultima</text>
+      <path d="M50 44v10M226 44v10" stroke="var(--navyink)" stroke-width="1.6"/>
+      <text x="50" y="108" font-family="Source Sans 3,sans-serif" font-size="10" font-weight="700" fill="var(--lar)">cabeça</text>
+    </g>
+  </svg>`,
+  dicionario: `<svg viewBox="0 0 280 150" role="img" aria-label="Tabela hash com pares chave e valor encadeados">
+    <g font-family="JetBrains Mono,monospace" font-size="11" font-weight="700">
+      ${[0, 1, 2, 3].map(k => `<text x="22" y="${36 + k * 28}" fill="var(--mute)" text-anchor="end">${k}</text><rect x="28" y="${22 + k * 28}" width="26" height="20" rx="3" fill="${k === 2 ? 'var(--larcl)' : 'var(--card)'}" stroke="${k === 2 ? 'var(--lar)' : 'var(--noborda)'}" stroke-width="2"/>`).join('')}
+      ${[[0, [['"bia"', 31]]], [2, [['"rui"', 44], ['"ana"', 20]]], [3, [['"caio"', 18]]]].map(([lin, ps]) => ps.map(([c, v], j) => `<text x="${60 + j * 104}" y="${36 + lin * 28}" fill="var(--navyink)">→</text><rect x="${74 + j * 104}" y="${22 + lin * 28}" width="84" height="20" rx="4" fill="var(--card)" stroke="var(--noborda)" stroke-width="2"/><text x="${80 + j * 104}" y="${36 + lin * 28}" fill="var(--ink)">${c}</text><text x="${150 + j * 104}" y="${36 + lin * 28}" fill="var(--ink)" text-anchor="end">${v}</text>`).join('')).join('')}
+    </g>
+  </svg>`,
   ponteiros: `<svg viewBox="0 0 280 150" role="img" aria-label="Ponteiro p com uma seta até a variável x">
     <defs><marker id="pm" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--lar)"/></marker></defs>
     <g font-family="JetBrains Mono,monospace">
