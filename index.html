@@ -109,7 +109,7 @@ header{position:relative}
 // Para acrescentar um simulador, copie um item desta lista e ajuste os campos.
 // "unidade" decide o grupo (veja UNIDADES); "resumo" é a linha curta do card;
 // "descricao" aparece em "Ver detalhes"; "arquivo" é o caminho do .html em relação a este index.html.
-const UNIDADES = ['Introdução à programação', 'Orientação a objetos em C++', 'Recursividade', 'Análise de algoritmos', 'Ordenação e pesquisa', 'Tipos abstratos de dados lineares', 'Árvores', 'Tabelas e dicionários'];
+const UNIDADES = ['Introdução à programação', 'Orientação a objetos em C++', 'Recursividade', 'Análise de algoritmos', 'Ordenação e pesquisa', 'Tipos abstratos de dados lineares', 'Árvores', 'Balanceamento de árvores', 'Tabelas e dicionários'];
 
 const SIMULADORES = [
   {
@@ -293,8 +293,28 @@ const SIMULADORES = [
     figura: 'abp'
   },
   {
-    titulo: 'Árvore AVL',
+    titulo: 'Árvore Trie',
     unidade: 'Árvores',
+    resumo: 'Palavras soletradas num caminho da raiz até a folha, com prox[255] em cada nó, como nos slides.',
+    linguagens: 'Java · C#',
+    descricao: 'A trie da Unidade VIII com tabela hash perfeita nos nós: inserir, pesquisar e mostrar recursivos, como nos slides, a palavra com o índice i do caractere atual, o caminho percorrido, os nós criados, a exceção quando uma palavra é prefixo de outra e a pilha de chamadas. Exemplos dos slides (bear, bell, bid, bull, buy, sell, stock, stop, sapo e sapato).',
+    arquivo: 'simulador-trie.html',
+    tags: ['Unidade VIII', 'cadeias de caracteres'],
+    figura: 'trie'
+  },
+  {
+    titulo: 'Árvore Patricia',
+    unidade: 'Árvores',
+    resumo: 'A trie compacta: rótulos guardados como triplas (i, j, k) sobre a coleção S e a divisão de nós na inserção.',
+    linguagens: 'Java · C#',
+    descricao: 'A trie Patricia da Unidade VIII: cada nó guarda a tripla (i, j, k) do rótulo S[i][j..k], todo nó interno tem pelo menos dois filhos, e a inserção divide um nó quando a palavra nova casa só com o começo do rótulo. Mostra a coleção S com o trecho de cada rótulo, a comparação caractere a caractere e reproduz a árvore e os exercícios dos slides (see, bear, sell, stock, …, sapo e sapato).',
+    arquivo: 'simulador-patricia.html',
+    tags: ['Unidade VIII', 'trie compacta'],
+    figura: 'patricia'
+  },
+  {
+    titulo: 'Árvore AVL',
+    unidade: 'Balanceamento de árvores',
     resumo: 'Inserção, remoção e pesquisa com fatores de balanceamento e as rotações acontecendo na tela.',
     linguagens: 'C · C++ · Java · C#',
     descricao: 'Inserção, remoção e pesquisa numa AVL, em C, C++, Java ou C#: a altura e o fator de balanceamento de cada nó, o Balancear conferindo cada nó na volta da recursão, as rotações simples e duplas acontecendo na tela, com o nome de cada rotação e o motivo de ela ser aplicada, a pilha de execução e quem recebe cada retorno. O fator pode ser calculado como altura(esq) − altura(dir) ou o contrário. Inclui casos prontos para cada tipo de rotação.',
@@ -304,13 +324,43 @@ const SIMULADORES = [
   },
   {
     titulo: 'AVL no quadro',
-    unidade: 'Árvores',
+    unidade: 'Balanceamento de árvores',
     resumo: 'As rotações desenhadas como no quadro, com os FBs verificados de baixo para cima.',
     linguagens: '',
     descricao: 'As rotações desenhadas como no quadro em aula: nós em giz, fatores de balanceamento e setas em vermelho. A cada inserção ou remoção, mostra a verificação dos FBs de baixo para cima, para que lado o nó desbalanceado pende, qual rotação é escolhida e por quê (linha reta ou joelho), e a rotação acontecendo em sentido horário ou anti-horário, passo a passo. Inclui os quatro casos das anotações e os exemplos da apostila.',
     arquivo: 'simulador-avl-quadro.html',
     tags: ['fator de balanceamento', 'rotações passo a passo'],
     figura: 'avl'
+  },
+  {
+    titulo: 'Árvore 2-3-4',
+    unidade: 'Balanceamento de árvores',
+    resumo: 'Inserção de cima para baixo dividindo os nós cheios: todas as folhas sempre no mesmo nível.',
+    linguagens: 'Java · C#',
+    descricao: 'Nós com 1, 2 ou 3 chaves; na inserção, cada nó cheio encontrado na descida é dividido e a chave do meio sobe para o pai, e a árvore só cresce quando a raiz é dividida. Mostra o caminho, a divisão passo a passo (nó novo ainda solto, chaves deslocadas no pai), a pesquisa e a altura.',
+    arquivo: 'simulador-234.html',
+    tags: ['árvore B', 'divisão de nós'],
+    figura: 'a234'
+  },
+  {
+    titulo: 'Árvore rubro-negra',
+    unidade: 'Balanceamento de árvores',
+    resumo: 'Inserção da rubro-negra clássica: recoloração e rotações, com a árvore 2-3-4 equivalente ao lado.',
+    linguagens: 'Java · C#',
+    descricao: 'A rubro-negra de Cormen: o nó novo nasce rubro e o corrigir trata os casos 1 (tio rubro: recolore e sobe), 2 (z de dentro: rotação no pai) e 3 (z de fora: recolore e rotação no avô), com os ponteiros z, pai, avô e tio, as rotações passo a passo e a mesma árvore desenhada como 2-3-4, mostrando o nó estourado enquanto a correção não termina.',
+    arquivo: 'simulador-rubro-negra.html',
+    tags: ['rotações', 'altura negra'],
+    figura: 'rn'
+  },
+  {
+    titulo: 'Rubro-negra caída para a esquerda (LLRB)',
+    unidade: 'Balanceamento de árvores',
+    resumo: 'A LLRB de Sedgewick: inserção recursiva com três testes na volta, e a árvore 2-3 equivalente.',
+    linguagens: 'Java · C#',
+    descricao: 'A left-leaning red-black tree de Sedgewick (2008): ligação rubra sempre à esquerda, inserção recursiva com rotação à esquerda, rotação à direita e inversão de cores na volta da recursão, a pilha de chamadas, a subárvore devolvida ainda não ligada e a árvore 2-3 equivalente.',
+    arquivo: 'simulador-llrb.html',
+    tags: ['Sedgewick', 'rotações'],
+    figura: 'llrb'
   },
   {
     titulo: 'Tabela Hash',
@@ -335,6 +385,41 @@ const SIMULADORES = [
 ];
 
 const FIGURAS = {
+  trie: `<svg viewBox="0 0 280 150" role="img" aria-label="Árvore trie com as palavras soletradas em nós">
+    <g font-family="JetBrains Mono,monospace" font-size="12" font-weight="700" text-anchor="middle">
+      <path d="M140 18L96 52M140 18L184 52M96 52L72 86M96 52L120 86M184 52L184 86M72 86L72 120M120 86L120 120M184 86L184 120" stroke="var(--noborda)" stroke-width="1.8"/>
+      ${[[140, 18, '', 'c'], [96, 52, 'b', 'c'], [184, 52, 's', 'c'], [72, 86, 'e', 'c'], [120, 86, 'u', 'c'], [184, 86, 'a', 'c'], [72, 120, 'll', 'q'], [120, 120, 'y', 'q'], [184, 120, 'po', 'q']].map(([x, y, t, f], k) => f === 'q' ? `<rect x="${x - 14}" y="${y - 11}" width="28" height="22" fill="var(--card)" stroke="var(--noborda)" stroke-width="2"/><text x="${x}" y="${y + 4}" fill="var(--ink)">${t === 'll' ? 'l' : t === 'po' ? 'p' : t}</text>` : `<circle cx="${x}" cy="${y}" r="11" fill="${k === 2 || k === 5 ? 'var(--larcl)' : 'var(--card)'}" stroke="${k === 2 || k === 5 ? 'var(--lar)' : 'var(--noborda)'}" stroke-width="2"/><text x="${x}" y="${y + 4}" fill="var(--ink)">${t}</text>`).join('')}
+    </g>
+  </svg>`,
+  patricia: `<svg viewBox="0 0 280 150" role="img" aria-label="Árvore Patricia com rótulos de substrings e triplas">
+    <g font-family="JetBrains Mono,monospace" font-size="12" font-weight="700" text-anchor="middle">
+      <path d="M140 18L84 56M140 18L196 56M84 56L50 104M84 56L118 104M196 56L162 104M196 56L230 104" stroke="var(--noborda)" stroke-width="1.8"/>
+      <circle cx="140" cy="18" r="10" fill="var(--card)" stroke="var(--noborda)" stroke-width="2"/>
+      ${[[84, 56, 'b', '1,0,0', 'e'], [196, 56, 's', '0,0,0', 'e'], [50, 104, 'ear', '1,1,3', 'q'], [118, 104, 'ull', '4,1,3', 'q'], [162, 104, 'ap', '10,1,2', 'e'], [230, 104, 'tock', '3,1,4', 'q']].map(([x, y, t, tr, f], k) => `<rect x="${x - 22}" y="${y - 12}" width="44" height="24" rx="${f === 'e' ? 12 : 0}" fill="${k === 4 ? 'var(--roxocl)' : 'var(--card)'}" stroke="${k === 4 ? 'var(--roxo)' : 'var(--noborda)'}" stroke-width="2"/><text x="${x}" y="${y + 4}" fill="var(--ink)">${t}</text><text x="${x}" y="${y + 24}" font-size="9" font-weight="400" fill="var(--mute)">${tr}</text>`).join('')}
+    </g>
+  </svg>`,
+  a234: `<svg viewBox="0 0 280 150" role="img" aria-label="Árvore 2-3-4 com nós de uma, duas e três chaves">
+    <g font-family="JetBrains Mono,monospace" font-size="12" font-weight="700" text-anchor="middle">
+      <path d="M118 46L52 96M134 46L120 96M150 46L188 96M162 46L246 96" stroke="var(--noborda)" stroke-width="1.6"/>
+      ${[[100, 22, [20, 40]], [32, 96, [5, 10, 15]], [104, 96, [30]], [168, 96, [50, 60]], [232, 96, [70]]].map(([x, y, ks], q) => `<rect x="${x}" y="${y}" width="${ks.length * 24 + 8}" height="24" rx="6" fill="${q === 1 ? 'var(--roxocl)' : 'var(--no)'}" stroke="${q === 1 ? 'var(--roxo)' : 'var(--noborda)'}" stroke-width="2"/>${ks.map((v, i) => `<text x="${x + 16 + i * 24}" y="${y + 17}" fill="var(--ink)">${v}</text>`).join('')}`).join('')}
+      <text x="70" y="140" font-family="Source Sans 3,sans-serif" font-size="11" font-weight="700" fill="var(--roxo)">nó cheio: divide</text>
+    </g>
+  </svg>`,
+  rn: `<svg viewBox="0 0 280 150" role="img" aria-label="Árvore rubro-negra com nós rubros e negros">
+    <g font-family="JetBrains Mono,monospace" font-size="12" font-weight="700" text-anchor="middle">
+      <path d="M140 22L84 62M140 22L196 62M84 62L56 104M84 62L112 104M196 62L224 104" stroke="var(--noborda)" stroke-width="1.8"/>
+      <path d="M140 22L196 62M196 62L224 104" stroke="#d32f2f" stroke-width="3.5"/>
+      ${[[140, 22, 13, 0], [84, 62, 8, 0], [196, 62, 17, 1], [56, 104, 1, 0], [112, 104, 11, 0], [224, 104, 25, 1]].map(([x, y, v, r]) => `<circle cx="${x}" cy="${y}" r="15" fill="${r ? '#d32f2f' : '#263238'}" stroke="${r ? '#8e0000' : 'var(--noborda)'}" stroke-width="2"/><text x="${x}" y="${y + 4}" fill="#fff">${v}</text>`).join('')}
+    </g>
+  </svg>`,
+  llrb: `<svg viewBox="0 0 280 150" role="img" aria-label="Árvore rubro-negra caída para a esquerda">
+    <g font-family="JetBrains Mono,monospace" font-size="12" font-weight="700" text-anchor="middle">
+      <path d="M150 22L96 62M150 22L210 62M96 62L62 104M96 62L130 104M210 62L182 104" stroke="var(--noborda)" stroke-width="1.8"/>
+      <path d="M96 62L62 104M210 62L182 104" stroke="#d32f2f" stroke-width="3.5"/>
+      ${[[150, 22, 8, 0], [96, 62, 4, 0], [210, 62, 12, 0], [62, 104, 2, 1], [130, 104, 6, 0], [182, 104, 10, 1]].map(([x, y, v, r]) => `<circle cx="${x}" cy="${y}" r="15" fill="${r ? '#d32f2f' : '#263238'}" stroke="${r ? '#8e0000' : 'var(--noborda)'}" stroke-width="2"/><text x="${x}" y="${y + 4}" fill="#fff">${v}</text>`).join('')}
+      <text x="236" y="140" font-family="Source Sans 3,sans-serif" font-size="11" font-weight="700" fill="#d32f2f">rubro só à esquerda</text>
+    </g>
+  </svg>`,
   analise: `<svg viewBox="0 0 280 150" role="img" aria-label="Gráfico com as curvas lg n, n, n lg n e n ao quadrado">
     <g font-family="Source Sans 3,sans-serif" font-size="11" font-weight="700">
       <path d="M30 128H262M30 128V14" stroke="var(--mute)" stroke-width="1.5" fill="none"/>
