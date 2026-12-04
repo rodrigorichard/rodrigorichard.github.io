@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script>try{const t=localStorage.getItem('temaSite');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
+<title>Comparação dos métodos de ordenação</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: material de aula da PUC Minas, mesmo padrão dos outros simuladores do site.
+   IDEA: os seis métodos de ordenação vistos em aula correndo sobre o mesmo vetor; cada passo da corrida é uma comparação ou movimentação, então quem trabalha menos termina antes.
+   PICTURE: seis painéis de barras lado a lado, contadores subindo, e um gráfico de quanto cada método trabalha quando n cresce.
+   COLOUR and TYPE: azul-marinho e dourado do template; laranja = comparação; roxo = movimentação; verde = método que terminou; uma cor por método no gráfico.
+   LAYOUT: tipo de vetor e n no alto, player fixo, a corrida em grade, depois a tabela-resumo e o gráfico. */
+:root{color-scheme:light dark;
+ --bg:light-dark(#f6f7f9,#0e1522);--card:light-dark(#fff,#16202f);--ink:light-dark(#18202b,#e6ebf2);--mute:light-dark(#5b6573,#9aa6b6);
+ --navy:#0b2d5b;--navyink:light-dark(#0b2d5b,#a9c3e8);--gold:#c9a227;--goldcl:light-dark(#fdf6dd,#2e2810);--line:light-dark(#d9dfe8,#2a3647);
+ --no:light-dark(#e8eef7,#1d2c44);--noborda:light-dark(#0b2d5b,#7fa3d6);
+ --lar:#d9822b;--larcl:light-dark(#fcebd9,#3a2a16);--verde:#2e7d4f;--verdecl:light-dark(#dff2e6,#173323);--verdeink:light-dark(#2e7d4f,#6fcf97);
+ --verm:#b3261e;--vermcl:light-dark(#fcedec,#3b1a18);--roxo:light-dark(#6b3fa0,#b48fe0);--roxocl:light-dark(#eee6f7,#2a1f3a);
+ --codebg:light-dark(#f3f5f8,#101826)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Source Sans 3",system-ui,sans-serif;overflow-x:clip}
+header{background:var(--navy);color:#fff;border-bottom:4px solid var(--gold);padding:14px max(3vw,14px)}
+header h1{margin:0;font-size:clamp(22px,3vw,30px);line-height:1.1}
+header p{margin:4px 0 0;color:#c8d6ea;font-size:15px}
+header a{color:#fff}
+main{padding:14px max(3vw,14px) 40px;max-width:1500px;margin:auto}
+code{font-family:"JetBrains Mono",monospace;font-size:.9em}
+.ops{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.grp{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.grp+.grp{border-left:1px solid var(--line);padding-left:14px}
+.lb{font-size:14px;color:var(--mute)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{border:0;border-radius:0;min-width:56px}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed=true]{background:var(--navy);color:#fff}
+input[type=text]{font:15px "JetBrains Mono",monospace;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);min-height:40px}
+input.num{width:5.2em}input.vet{width:15em}input.txt{width:9em}
+input.erro{border-color:var(--verm);box-shadow:0 0 0 2px var(--vermcl)}
+button,select{font:600 15px "Source Sans 3",sans-serif;min-height:40px;padding:6px 12px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--navyink)}
+button.pri{background:var(--navy);color:#fff;border-color:var(--navy)}
+button.pri:hover{background:#123f7d}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:1px}
+button:disabled{opacity:.45;cursor:default}
+.dica{margin:6px 2px 0;font-size:14px;color:var(--mute)}
+.dica.erro{color:var(--verm);font-weight:600}
+.analise{margin-top:10px;padding:8px 12px;border-radius:8px;background:var(--goldcl);border-left:4px solid var(--gold);font-size:15px}
+.analise.pior{background:var(--vermcl);border-left-color:var(--verm)}
+.analise.melhor{background:var(--verdecl);border-left-color:var(--verde)}
+.player{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 12px;position:sticky;top:0;z-index:5;box-shadow:0 4px 14px rgba(11,45,91,.12)}
+.player input[type=range]{flex:1 1 200px;accent-color:var(--navy);min-height:40px}
+.cont{font:14px "JetBrains Mono",monospace;color:var(--mute);white-space:nowrap}
+.palco{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:14px;margin-top:14px;align-items:start}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.tit{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid var(--line);font-weight:700;color:var(--navyink);font-size:15px}
+.tit small{font-weight:400;color:var(--mute)}
+.tit button{min-height:32px;padding:2px 10px;font-size:13px}
+.sep{border-top:1px solid var(--line)}
+pre.cod{margin:0;padding:8px 0;background:var(--codebg);font:13.5px/1.65 "JetBrains Mono",monospace;overflow:auto}
+pre.cod div{padding:0 12px 0 10px;border-left:4px solid transparent;white-space:pre}
+pre.cod div.at{background:var(--larcl);border-left-color:var(--lar)}
+pre.cod div.esp{background:var(--no);border-left-color:var(--noborda)}
+pre.cod .n{display:inline-block;width:2.2em;color:var(--mute);opacity:.6;user-select:none}
+.kw{color:light-dark(#0b2d5b,#8fb5ec);font-weight:600}.nu{color:light-dark(#1750eb,#9ab8ff)}.st{color:light-dark(#8a4b0f,#e6b17a)}
+/* expressão e estrutura */
+.expr{margin:10px 12px 0;padding:8px 12px;border:1px dashed var(--noborda);border-radius:8px;font:600 15px/1.6 "JetBrains Mono",monospace;overflow-wrap:anywhere;background:var(--codebg)}
+.expr .rot{display:block;font:600 12px "Source Sans 3",sans-serif;color:var(--mute);margin-bottom:2px}
+.expr .v{color:var(--verdeink)}
+.vis{margin:10px 12px 0}
+.vis:empty{display:none}
+.vrow{display:flex;flex-wrap:wrap;gap:4px 4px;justify-content:center;padding-bottom:4px}
+.vc{display:flex;flex-direction:column;align-items:center;width:46px;transition:opacity .25s}
+.vc .ix{font:12px "JetBrains Mono",monospace;color:var(--mute)}
+.vc .bx{width:44px;height:38px;border:2px solid var(--noborda);border-radius:6px;background:var(--card);display:grid;place-items:center;font:700 16px "JetBrains Mono",monospace;transition:background .2s,border-color .2s}
+.vc.fora{opacity:.3}
+.vc.foco .bx{border-color:var(--lar);background:var(--larcl);box-shadow:0 0 0 3px var(--larcl)}
+.vc.ok .bx{border-color:var(--verde);background:var(--verdecl)}
+.vc.foco.ok .bx{box-shadow:0 0 0 3px var(--verdecl)}
+.vc .pt{min-height:34px;font:700 12px/1.15 "JetBrains Mono",monospace;color:var(--lar);text-align:center;white-space:nowrap}
+.vc .pt span{display:block}
+.vc .pt span.e{color:var(--navyink)}
+.vtit{font:600 13px "Source Sans 3",sans-serif;color:var(--mute);margin-bottom:4px}
+#hanoi{display:block;width:100%;max-width:520px;height:auto;margin:auto}
+.fibt{display:flex;flex-wrap:wrap;gap:4px;justify-content:center}
+.fibt div{border:1px solid var(--line);border-radius:6px;padding:2px 8px;text-align:center;font:13px "JetBrains Mono",monospace;min-width:62px}
+.fibt div b{display:block;font-size:18px}
+.fibt div.rep{border-color:var(--verm);background:var(--vermcl)}
+.fibt div.rep b{color:var(--verm)}
+.fibt div.at{border-color:var(--lar);box-shadow:0 0 0 2px var(--lar)}
+.nota{margin:10px 12px;padding:9px 12px;border-radius:8px;background:var(--larcl);border-left:4px solid var(--lar);min-height:46px}
+.nota.fim{background:var(--verdecl);border-left-color:var(--verde)}
+.pare{margin:0 12px 10px;border:2px solid var(--gold);border-radius:8px;padding:10px 12px;display:flex;flex-direction:column;gap:8px;background:light-dark(#fdf8e6,#2a2412)}
+.pare .titulo{font-weight:700;color:light-dark(#7a6110,#e6c55a);font-size:14px}
+.pare .resposta{border-top:1px dashed var(--line);padding-top:8px;margin:0}
+.pare p{margin:0}
+.pare button{align-self:flex-start}
+.baixo{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);border-top:1px solid var(--line)}
+.baixo>div{padding:8px 12px 12px}
+.baixo>div+div{border-left:1px solid var(--line)}
+h3{margin:0 0 6px;font:700 13px "Source Sans 3",sans-serif;color:var(--mute)}
+.fr{display:flex;flex-wrap:wrap;gap:5px;align-items:center;padding:4px 6px;margin-top:4px;border:1px solid var(--line);border-radius:6px;font:13px "JetBrains Mono",monospace;transition:background .2s}
+.fr.top{border-color:var(--lar);background:var(--larcl);border-width:2px}
+.fr.main{border-style:dashed}
+.fr .nm{flex:1 1 100%;color:var(--mute);font-size:12.5px;font-weight:700}
+.fr .nm small{font-weight:400;font-family:"Source Sans 3",sans-serif;font-size:12.5px;margin-left:6px}
+.fr.top .nm{color:var(--ink)}
+.c{border:1px solid var(--noborda);background:var(--card);padding:0 6px;border-radius:3px}
+.c i{font-style:normal;color:var(--mute)}
+.c.rc{border-style:dashed}
+.c.rt{border-color:var(--verde);background:var(--verdecl);color:var(--verdeink);font-weight:700}
+.cont3{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 12px;font-size:14px}
+.cont3 b{display:block;font:700 20px "JetBrains Mono",monospace;color:var(--navyink)}
+pre.tela{margin:4px 0 0;min-height:54px;max-height:170px;overflow:auto;padding:6px 10px;border-radius:6px;background:light-dark(#18202b,#060a12);color:#d6f5dd;font:13px/1.45 "JetBrains Mono",monospace}
+.arvbox{border-top:1px solid var(--line);padding:8px 12px 12px}
+.arvsc{overflow-x:auto}
+#arvRec{height:auto;display:block;margin:0 auto}
+.leg{display:flex;flex-wrap:wrap;gap:14px;font-size:14px;color:var(--mute);margin-top:10px;align-items:center}
+.leg span{display:inline-flex;align-items:center;gap:6px}
+.leg i{display:inline-block;width:16px;height:16px;border-radius:4px;border:2px solid}
+footer{max-width:1500px;margin:auto;padding:0 max(3vw,14px) 28px;color:var(--mute);font-size:14px}
+@media(max-width:1000px){.palco{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.player{position:static}.grp+.grp{border-left:0;padding-left:0}.baixo{grid-template-columns:minmax(0,1fr)}.baixo>div+div{border-left:0;border-top:1px solid var(--line)}input.vet{width:100%}.vc{width:36px}.vc .bx{width:34px;height:32px;font-size:14px}pre.cod{font-size:12.5px}}
+@media(prefers-reduced-motion:reduce){.vc,.vc .bx,.fr{transition:none}}
+
+/* sem ligaduras: != e <= aparecem como no teclado, não como ≠ e ≤ */
+code,kbd,pre,.codigo,.console,svg text,input,textarea{font-variant-ligatures:none;font-feature-settings:"liga" 0,"calt" 0}
+
+/* seletor de tema (automático, claro, escuro): a escolha vale para todas as páginas do site */
+header{position:relative}
+.tema{position:absolute;top:10px;right:max(3vw,14px);font:600 14px "Source Sans 3",system-ui,sans-serif;min-height:34px;padding:3px 12px;border-radius:8px;border:1px solid currentColor;background:transparent;color:inherit;cursor:pointer;opacity:.9;white-space:nowrap}
+.tema:hover{opacity:1;background:rgba(127,127,127,.18)}
+.tema:focus-visible{outline:3px solid #c9a227;outline-offset:2px}
+@media(min-width:701px){header h1{padding-right:8.5em}}
+@media(max-width:700px){.tema{position:static;margin-top:8px}}
+
+.cm{color:var(--mute);font-style:italic}
+.vc.ok .bx{border-color:var(--verde);background:var(--verdecl)}
+.vc.foco .bx{border-color:var(--lar);background:var(--larcl);box-shadow:0 0 0 3px var(--larcl)}
+.vc.roxo .bx{border-color:var(--roxo);background:var(--roxocl);box-shadow:none}
+.vc.vz .bx{border-style:dashed;opacity:.55}
+.nota.erro{background:var(--vermcl);border-left-color:var(--verm)}
+.painel{margin:10px 12px 0}
+.vtit{font:600 13px "Source Sans 3",sans-serif;color:var(--mute);margin-bottom:4px}
+.contg{display:flex;flex-wrap:wrap;gap:6px 22px;font-size:14px;margin:8px 12px 0}
+.contg b{display:block;font:700 20px "JetBrains Mono",monospace;color:var(--navyink)}
+.arvsc svg{height:auto;display:block;margin:0 auto}
+.vrow.mini{gap:3px}.vrow.mini .vc{width:38px}.vrow.mini .vc .bx{width:36px;font-size:14px}
+@media(max-width:600px){.vrow.mini .vc{width:30px}.vrow.mini .vc .bx{width:28px;height:30px;font-size:12px}.vrow.mini .vc .pt{font-size:10px}}
+
+.corrida{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,360px),1fr));gap:12px;margin-top:14px}
+.raia{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+.raia.fim{border-color:var(--verde);box-shadow:0 0 0 2px var(--verdecl)}
+.raia h3{display:flex;justify-content:space-between;margin:0 0 4px;font:700 15px "Source Sans 3",sans-serif;color:var(--navyink)}
+.raia h3 small{font-weight:400;color:var(--mute)}
+.raia svg{width:100%;height:110px;display:block}
+.raia .num3{display:flex;gap:14px;font-size:13px;color:var(--mute)}
+.raia .num3 b{font:700 15px "JetBrains Mono",monospace;color:var(--ink)}
+.raia .barra2{height:6px;border-radius:3px;background:var(--line);margin-top:4px;overflow:hidden}
+.raia .barra2 span{display:block;height:100%;background:var(--navyink)}
+.tab{border-collapse:collapse;width:100%;font-size:14px}
+.tab th,.tab td{border-bottom:1px solid var(--line);padding:5px 8px;text-align:left;white-space:nowrap}
+.tab th{color:var(--mute);font-weight:600}
+.tab td.n{font:600 14px "JetBrains Mono",monospace;text-align:right}
+.tab tr.melhor td{background:var(--verdecl)}
+.tab i.cor{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+#graf{max-width:100%}
+.palco{display:block}
+
+</style>
+</head>
+<body>
+<header>
+  <h1>Comparação dos métodos de ordenação</h1>
+  <p>Algoritmos e Estruturas de Dados · PUC Minas · Bolha, Seleção, Inserção, Mergesort, Quicksort e Heapsort no mesmo vetor, contando comparações e movimentações · <a href="index.html">todos os simuladores</a></p>
+<button type="button" class="tema" id="temaBtn" title="Mudar o tema: automático (segue o sistema), claro ou escuro"></button>
+<script>(() => {
+  const b = document.getElementById('temaBtn'), R = document.documentElement, O = ['auto', 'light', 'dark'];
+  const T = { auto: 'Tema: automático', light: 'Tema: claro', dark: 'Tema: escuro' };
+  let t = 'auto'; try { const s = localStorage.getItem('temaSite'); if (O.includes(s)) t = s; } catch (e) { }
+  const aplica = () => { if (t === 'auto') delete R.dataset.theme; else R.dataset.theme = t; b.textContent = T[t]; b.setAttribute('aria-label', T[t] + '. Clique para mudar.'); };
+  aplica();
+  b.onclick = () => { t = O[(O.indexOf(t) + 1) % 3]; try { localStorage.setItem('temaSite', t); } catch (e) { } aplica(); };
+  addEventListener('storage', ev => { if (ev.key === 'temaSite') { t = O.includes(ev.newValue) ? ev.newValue : 'auto'; aplica(); } });
+})();</script>
+</header>
+<main>
+  <div class="ops" role="group" aria-label="Opções">
+    <div class="grp"><label class="lb" for="tipo">Vetor</label><select id="tipo"><option value="aleatorio">aleatório</option><option value="ordenado">já ordenado</option><option value="inverso">ordem inversa</option><option value="quase">quase ordenado</option><option value="repetidos">muitos repetidos</option></select>
+      <label class="lb" for="inN">n</label><input type="text" id="inN" class="num" inputmode="numeric" value="24" aria-describedby="dicaEnt"></div>
+    <div class="grp"><button type="button" class="pri" id="bExec">Gerar e comparar</button></div>
+  </div>
+  <p class="dica" id="dicaEnt">n de 4 a 40. Cada passo da corrida é uma comparação entre elementos ou uma movimentação: quem faz menos trabalho termina primeiro.</p>
+  <div class="player" role="group" aria-label="Controle dos passos">
+    <button id="pIni" type="button" title="Primeiro passo" aria-label="Primeiro passo">⏮</button>
+    <button id="pAnt" type="button" title="Passo anterior (←)" aria-label="Passo anterior">◀</button>
+    <button id="pPlay" type="button" class="pri" title="Executar / pausar" aria-label="Executar ou pausar" style="min-width:150px">▶ Executar</button>
+    <button id="pPro" type="button" title="Próximo passo (→)" aria-label="Próximo passo">▶|</button>
+    <button id="pFim" type="button" title="Último passo" aria-label="Último passo">⏭</button>
+    <input type="range" id="barra" min="0" value="0" aria-label="Passo da execução">
+    <span class="cont" id="contador"></span>
+    <select id="modo" aria-label="Modo de execução"><option value="auto">Execução automática</option><option value="manual">Um passo por clique</option></select>
+    <select id="vel" aria-label="Velocidade"><option value="2000">0,5×</option><option value="1100" selected>1×</option><option value="550">2×</option><option value="250">4×</option></select>
+  </div>
+  <div class="palco">
+  <div class="corrida" id="corrida"></div>
+  <section class="card" style="margin-top:14px" aria-label="Resumo">
+      <div class="nota" id="nota" aria-live="polite"></div>
+      <div class="pare" id="pare" hidden>
+        <span class="titulo">Pare e pense</span>
+        <p id="pareQ"></p>
+        <button id="pareBtn" type="button">Mostrar resposta</button>
+        <p class="resposta" id="pareR" hidden></p>
+      </div>
+    <div class="painel" style="overflow-x:auto"><table class="tab" id="tabela"></table></div>
+    <div class="arvbox"><h3 id="titGraf">Comparações + movimentações em função de n</h3><div class="arvsc"><svg id="graf" role="img" aria-label="Gráfico do trabalho de cada método em função de n"></svg></div></div>
+  </section>
+  </div>
+  <div class="leg"><span><i style="background:var(--larcl);border-color:var(--lar)"></i>elementos sendo comparados</span>
+    <span><i style="background:var(--roxocl);border-color:var(--roxo)"></i>elemento movimentado</span>
+    <span><i style="background:var(--verdecl);border-color:var(--verde)"></i>método que já terminou</span></div>
+</main>
+<footer>Algoritmos e Estruturas de Dados · PUC Minas · Prof. Rodrigo Richard Gomes</footer>
+<script>
+/* ===================== núcleo: código exibido e geração dos passos ===================== */
+
+const MARCA = /\s*⟨([^⟩]+)⟩\s*$/;
+function processa(txt) {
+  const linhas = [], ids = {};
+  txt.split('\n').forEach((l, n) => {
+    const mm = l.match(MARCA);
+    if (mm) { for (const id of mm[1].split(',')) (ids[id] = ids[id] || []).push(n); l = l.replace(MARCA, ''); }
+    linhas.push(l.replace(/\s+$/, ''));
+  });
+  return { linhas, ids };
+}
+function allman(txt) {
+  const out = [];
+  for (const l of txt.split('\n')) {
+    const m = l.match(/^(\s*)(\S.*?)\s*\{(\s*⟨[^⟩]+⟩)?\s*$/);
+    if (m && !/^\s*(\{|\}|=)/.test(m[2]) && !/[=(,]\s*$/.test(m[2])) { out.push(m[1] + m[2] + (m[3] ? m[3].trim() : '')); out.push(m[1] + '{'); }
+    else out.push(l);
+  }
+  return out.join('\n');
+}
+const cap = s => s[0].toUpperCase() + s.slice(1);
+const LANGS = { c: { nome: 'C', arq: 'main.c' }, cpp: { nome: 'C++', arq: 'main.cpp' }, java: { nome: 'Java', arq: 'Main.java' }, cs: { nome: 'C#', arq: 'Program.cs' } };
+const TT = {
+  c: { st: '', BOOL: 'bool', VET: 'int v[]', NOVOVET: n => `int *aux = malloc(${n} * sizeof(int));`, LIBERA: 'free(aux);' },
+  cpp: { st: '', BOOL: 'bool', VET: 'int v[]', NOVOVET: n => `int *aux = new int[${n}];`, LIBERA: 'delete[] aux;' },
+  java: { st: 'static ', BOOL: 'boolean', VET: 'int[] v', NOVOVET: n => `int[] aux = new int[${n}];`, LIBERA: '' },
+  cs: { st: 'static ', BOOL: 'bool', VET: 'int[] v', NOVOVET: n => `int[] aux = new int[${n}];`, LIBERA: '' }
+};
+const PRI = { c: x => `printf("%d\\n", ${x});`, cpp: x => `cout << ${x} << endl;`, java: x => `System.out.println(${x});`, cs: x => `Console.WriteLine(${x});` };
+/* modelo -> linguagem: @ = início de assinatura; BOOL, VET; NOVOVET(n); LIBERA; PRINT(x); linhas vazias de LIBERA somem */
+function traduz(t, lang, fns) {
+  const L = TT[lang];
+  let s = t.replace(/^@/gm, L.st).replace(/\bBOOL\b/g, L.BOOL).replace(/\bVET\b/g, L.VET)
+    .replace(/NOVOVET\(([^)]*)\);/g, (m, n) => L.NOVOVET(n)).replace(/PRINT\(([^;]+)\);/g, (m, x) => PRI[lang](x));
+  s = s.split('\n').filter(l => !(l.includes('LIBERA;') && !L.LIBERA)).map(l => l.replace('LIBERA;', L.LIBERA)).join('\n');
+  if (lang === 'cs') { s = allman(s); for (const f of fns || []) s = s.replace(new RegExp('\\b' + f + '\\(', 'g'), cap(f) + '('); }
+  return s;
+}
+const decVet = (lang, v) => lang === 'c' || lang === 'cpp' ? `int v[] = { ${v.join(', ')} };\nint n = sizeof(v) / sizeof(v[0]);` : `int[] v = { ${v.join(', ')} };`;
+const tamVet = lang => ({ c: 'n', cpp: 'n', java: 'v.length', cs: 'v.Length' }[lang]);
+const escreveVet = lang => ({
+  c: 'for (int i = 0; i < n; i++)\n    printf("%d ", v[i]);\nprintf("\\n");',
+  cpp: 'for (int i = 0; i < n; i++)\n    cout << v[i] << " ";\ncout << endl;',
+  java: 'for (int i = 0; i < v.length; i++)\n    System.out.print(v[i] + " ");\nSystem.out.println();',
+  cs: 'for (int i = 0; i < v.Length; i++)\n    Console.Write(v[i] + " ");\nConsole.WriteLine();'
+}[lang]);
+function programa(lang, funcs, corpoMain, inc = {}) {
+  const ind = (t, s) => t.split('\n').map(l => l ? s + l : l).join('\n');
+  const F = funcs.length ? funcs.join('\n\n') + '\n\n' : '';
+  if (lang === 'c') return ['#include <stdio.h>', ...(inc.c || []).map(h => `#include <${h}>`)].join('\n') + `\n\n${F}int main(void) {\n${ind(corpoMain, '    ')}\n    return 0;\n}\n`;
+  if (lang === 'cpp') return ['#include <iostream>', ...(inc.cpp || []).map(h => `#include <${h}>`)].join('\n') + `\nusing namespace std;\n\n${F}int main() {\n${ind(corpoMain, '    ')}\n    return 0;\n}\n`;
+  if (lang === 'java') return `public class Main {\n${F ? ind(F, '    ') : ''}    public static void main(String[] args) {\n${ind(corpoMain, '        ')}\n    }\n}\n`;
+  return `using System;\n\nclass Program\n{\n${F ? ind(F, '    ') : ''}    static void Main()\n    {\n${ind(corpoMain, '        ')}\n    }\n}\n`;
+}
+function lerInt(txt, min, max, nome) {
+  const t = String(txt).trim();
+  if (!/^-?\d+$/.test(t)) return { erro: `${nome} deve ser um número inteiro.` };
+  const v = +t; if (v < min || v > max) return { erro: `${nome} deve estar entre ${min} e ${max}.` };
+  return { v };
+}
+function lerVet(txt, minT, maxT, minV, maxV) {
+  const p = String(txt).trim().split(/[\s,;]+/).filter(Boolean);
+  if (p.length < minT || p.length > maxT || p.some(x => !/^-?\d+$/.test(x) || +x < minV || +x > maxV))
+    return { erro: `Digite de ${minT} a ${maxT} inteiros entre ${minV} e ${maxV}, separados por espaço ou vírgula.` };
+  return { v: p.map(Number) };
+}
+const clone = o => JSON.parse(JSON.stringify(o));
+
+
+/* cada método devolve os quadros da corrida: um por comparação ou movimentação */
+function rastreia(v0, alg) {
+  const v = v0.slice(), Q = [];
+  let cmp = 0, mov = 0;
+  const C = (a, b) => { cmp++; Q.push({ t: 'c', a, b, cmp, mov }); };
+  const M = (i, x) => { v[i] = x; mov++; Q.push({ t: 'm', a: i, v: v.slice(), cmp, mov }); };
+  const tr = (i, j) => { const t = v[i]; mov++; Q.push({ t: 'm', a: i, cmp, mov }); M(i, v[j]); M(j, t); Q.at(-1).b = i; };  // troca = 3 movimentações
+  alg(v, C, M, tr);
+  return { Q, cmp, mov, v };
+}
+const ALGS = {
+  bolha: { nome: 'Bolha (com parada)', cor: '--navyink', melhor: 'O(n)', medio: 'O(n²)', pior: 'O(n²)', estavel: true, memoria: 'O(1)',
+    f(v, C, M, tr) { for (let i = v.length - 1; i > 0; i--) { let t = false; for (let j = 0; j < i; j++) { C(j, j + 1); if (v[j] > v[j + 1]) { tr(j, j + 1); t = true; } } if (!t) return; } } },
+  selecao: { nome: 'Seleção', cor: '--roxo', melhor: 'O(n²)', medio: 'O(n²)', pior: 'O(n²)', estavel: false, memoria: 'O(1)',
+    f(v, C, M, tr) { const n = v.length; for (let i = 0; i < n - 1; i++) { let m = i; for (let j = i + 1; j < n; j++) { C(j, m); if (v[j] < v[m]) m = j; } tr(i, m); } } },
+  insercao: { nome: 'Inserção', cor: '--lar', melhor: 'O(n)', medio: 'O(n²)', pior: 'O(n²)', estavel: true, memoria: 'O(1)',
+    f(v, C, M) { for (let i = 1; i < v.length; i++) { const t = v[i]; let j = i - 1; M(i, t); while (j >= 0) { C(j, i); if (!(v[j] > t)) break; M(j + 1, v[j]); j--; } M(j + 1, t); } } },
+  merge: { nome: 'Mergesort', cor: '--verde', melhor: 'O(n lg n)', medio: 'O(n lg n)', pior: 'O(n lg n)', estavel: true, memoria: 'O(n)',
+    f(v, C, M) {
+      const ms = (e, d) => { if (e >= d) return; const m = (e + d) >> 1; ms(e, m); ms(m + 1, d);
+        const aux = []; let i = e, j = m + 1;
+        while (i <= m && j <= d) { C(i, j); if (v[i] <= v[j]) aux.push(v[i++]); else aux.push(v[j++]); }
+        while (i <= m) aux.push(v[i++]); while (j <= d) aux.push(v[j++]);
+        for (let k = 0; k < aux.length; k++) M(e + k, aux[k]); };
+      ms(0, v.length - 1); } },
+  quick: { nome: 'Quicksort', cor: '--verm', melhor: 'O(n lg n)', medio: 'O(n lg n)', pior: 'O(n²)', estavel: false, memoria: 'O(lg n) pilha',
+    f(v, C, M, tr) {
+      const qs = (e, d) => { let i = e, j = d; const pv = v[(e + d) >> 1];
+        while (i <= j) { while (C(i, -1), v[i] < pv) i++; while (C(j, -1), v[j] > pv) j--; if (i <= j) { tr(i, j); i++; j--; } }
+        if (e < j) qs(e, j); if (i < d) qs(i, d); };
+      if (v.length > 1) qs(0, v.length - 1); } },
+  heap: { nome: 'Heapsort', cor: '--gold', melhor: 'O(n lg n)', medio: 'O(n lg n)', pior: 'O(n lg n)', estavel: false, memoria: 'O(1)',
+    f(v, C, M, tr) {
+      const refaz = (i, n) => { const x = v[i]; let f = 2 * i + 1;
+        while (f < n) { if (f + 1 < n) { C(f, f + 1); if (v[f + 1] > v[f]) f++; } C(f, i); if (x >= v[f]) break; M(i, v[f]); i = f; f = 2 * i + 1; }
+        M(i, x); };
+      const n = v.length; for (let i = (n >> 1) - 1; i >= 0; i--) refaz(i, n);
+      for (let fim = n - 1; fim > 0; fim--) { tr(0, fim); refaz(0, fim); } } }
+};
+const ORDEM_A = ['bolha', 'selecao', 'insercao', 'merge', 'quick', 'heap'];
+/* gerador simples com semente, para o mesmo n dar sempre o mesmo vetor */
+function gerador(s) { return () => { s = (s * 1103515245 + 12345) % 2147483648; return s / 2147483648; }; }
+function geraVetor(tipo, n, semente = 7) {
+  const r = gerador(semente + n * 31), base = Array.from({ length: n }, (_, q) => Math.round(5 + q * 90 / Math.max(n - 1, 1)));
+  if (tipo === 'ordenado') return base;
+  if (tipo === 'inverso') return base.reverse();
+  if (tipo === 'quase') { const v = base.slice(); for (let q = 0; q < Math.max(1, n >> 3); q++) { const a = Math.floor(r() * n), b = Math.min(n - 1, a + 1 + Math.floor(r() * 2)); [v[a], v[b]] = [v[b], v[a]]; } return v; }
+  if (tipo === 'repetidos') return Array.from({ length: n }, () => 10 + 20 * Math.floor(r() * 4));
+  const v = base.slice(); for (let q = n - 1; q > 0; q--) { const j = Math.floor(r() * (q + 1)); [v[q], v[j]] = [v[j], v[q]]; } return v;
+}
+function corre(tipo, n) {
+  const v = geraVetor(tipo, n), R = {};
+  for (const a of ORDEM_A) R[a] = rastreia(v, ALGS[a].f);
+  return { v, R, total: Math.max(...ORDEM_A.map(a => R[a].Q.length)) };
+}
+function curvas(tipo) {
+  const ns = [10, 20, 40, 60, 80, 100, 130, 160, 200], S = {};
+  for (const a of ORDEM_A) S[a] = ns.map(n => { const r = rastreia(geraVetor(tipo, n), ALGS[a].f); return r.cmp + r.mov; });
+  return { ns, S };
+}
+
+if (typeof module !== 'undefined') module.exports = { ALGS, ORDEM_A, rastreia, geraVetor, corre, curvas, processa, traduz, programa };
+
+/* ===================== interface ===================== */
+if (typeof document !== 'undefined') {
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+const KW = /\b(void|int|bool|boolean|char|const|string|String|static|if|else|while|for|return|break|sizeof|true|false|using|namespace|class|public|private|new|null|default|throw|var|delete|free|malloc|this|get|set|foreach|in)\b/g;
+const colore = l => {
+  const m = l.match(/^(.*?)(\/\/.*)$/);
+  const cod = m ? m[1] : l, com = m ? m[2] : '';
+  const partes = esc(cod).split(/(&quot;.*?&quot;|&#39;.&#39;)/);
+  return partes.map((t, q) => q % 2 ? `<span class="st">${t}</span>` : t.replace(KW, '<span class="kw">$1</span>').replace(/\b(\d+)\b/g, '<span class="nu">$1</span>')).join('') + (com ? `<span class="cm">${esc(com)}</span>` : '');
+};
+const guarda = (c, v) => { try { localStorage.setItem(PREFIXO + c, v); } catch (e) { } };
+const le = c => { try { return localStorage.getItem(PREFIXO + c); } catch (e) { return null; } };
+let passos = [], k = 0, timer = null, PAINEIS = {};
+/* PAINEIS: { chave: { el, proc } } — p.pane escolhe o painel da linha atual; p.esp = [[pane, id], ...] */
+function montaPaineis(lista) {
+  PAINEIS = {};
+  for (const [chave, elId, texto] of lista) {
+    const proc = processa(texto);
+    $(elId).innerHTML = proc.linhas.map((l, n) => `<div><span class="n">${n + 1}</span>${colore(l)}</div>`).join('');
+    PAINEIS[chave] = { el: $(elId), proc };
+  }
+}
+function rola(box, d) { if (!d) return; if (d.offsetTop < box.scrollTop || d.offsetTop > box.scrollTop + box.clientHeight - 30) box.scrollTop = d.offsetTop - box.clientHeight / 2; }
+function marcaCodigo(p) {
+  for (const [ch, P] of Object.entries(PAINEIS)) {
+    const at = new Set(ch === (p.pane || 'f') ? (P.proc.ids[p.id] || []) : []);
+    const esp = new Set((p.esp || []).filter(([pn]) => pn === ch).flatMap(([, id]) => P.proc.ids[id] || []));
+    const fs = P.el.children;
+    for (let n = 0; n < fs.length; n++) fs[n].className = at.has(n) ? 'at' : esp.has(n) ? 'esp' : '';
+    const prim = [...at][0]; if (prim != null) rola(P.el, fs[prim]);
+  }
+}
+const manual = () => $('modo').value === 'manual';
+function rotulo() { $('pPlay').textContent = manual() ? '▶ Executar passo' : timer ? '⏸ Pausar' : '▶ Executar'; $('pPlay').disabled = manual() && k >= passos.length - 1; $('vel').disabled = manual(); }
+function mostraComum(p) {
+  marcaCodigo(p);
+  $('nota').innerHTML = textoLang(p.nota); $('nota').className = 'nota' + (p.final ? ' fim' : '') + (p.erro ? ' erro' : '');
+  if (p.q) { $('pare').hidden = false; $('pareQ').innerHTML = textoLang(p.q.p); $('pareR').innerHTML = textoLang(p.q.r); $('pareR').hidden = true; $('pareBtn').hidden = false; }
+  else $('pare').hidden = true;
+  $('barra').max = passos.length - 1; $('barra').value = k;
+  $('contador').textContent = `${k + 1}/${passos.length}`;
+  $('pIni').disabled = $('pAnt').disabled = k === 0;
+  $('pPro').disabled = $('pFim').disabled = k === passos.length - 1;
+  rotulo();
+}
+function mostra() { const p = passos[k]; mostraComum(p); desenha(p); }
+function para() { clearInterval(timer); timer = null; rotulo(); }
+function toca() {
+  if (k >= passos.length - 1) k = 0;
+  timer = setInterval(() => { if (k < passos.length - 1) { k++; mostra(); if (passos[k].q) para(); } else para(); }, +$('vel').value);
+  rotulo();
+}
+function ir(n) { para(); k = Math.max(0, Math.min(passos.length - 1, n)); mostra(); }
+function ligaPlayer() {
+  $('pareBtn').onclick = () => { $('pareR').hidden = false; $('pareBtn').hidden = true; };
+  $('pPlay').onclick = () => { if (manual()) { if (k < passos.length - 1) { k++; mostra(); } } else timer ? para() : toca(); };
+  $('pAnt').onclick = () => ir(k - 1); $('pPro').onclick = () => ir(k + 1);
+  $('pIni').onclick = () => ir(0); $('pFim').onclick = () => ir(passos.length - 1);
+  $('barra').oninput = ev => ir(+ev.target.value);
+  $('vel').onchange = () => { if (timer) { para(); toca(); } };
+  $('modo').onchange = () => { para(); guarda('Modo', $('modo').value); };
+  { const mm = le('Modo'); if (mm === 'manual' || mm === 'auto') $('modo').value = mm; }
+  document.addEventListener('keydown', ev => {
+    const t = (ev.target.tagName || '').toLowerCase();
+    if (t === 'input' || t === 'select' || t === 'textarea') return;
+    if (ev.key === 'ArrowRight') { ev.preventDefault(); ir(k + 1); }
+    else if (ev.key === 'ArrowLeft') { ev.preventDefault(); ir(k - 1); }
+  });
+  const rede = () => passos.length && desenha(passos[k]);
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', rede);
+  new MutationObserver(rede).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+  let lw = -1;
+  new ResizeObserver(en => { const w = Math.round(en[0].contentRect.width); if (w === lw) return; lw = w; requestAnimationFrame(rede); }).observe(document.querySelector('.palco'));
+}
+const cor = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+function segLang(lista, atual, aoTrocar) {
+  $('langs').innerHTML = lista.map(l => `<button type="button" data-l="${l}">${LANGS[l].nome}</button>`).join('');
+  const marca = l => document.querySelectorAll('#langs button').forEach(b => b.setAttribute('aria-pressed', b.dataset.l === l));
+  marca(atual);
+  document.querySelectorAll('#langs button').forEach(b => b.onclick = () => { marca(b.dataset.l); aoTrocar(b.dataset.l); });
+}
+/* desenha um vetor como caixas: v, opções { fora:Set, foco:Set, ok:Set, roxo:Set, ptr:{nome:idx}, rot } */
+function htmlVetor(v, o = {}) {
+  const ptr = q => Object.entries(o.ptr || {}).filter(([, x]) => x === q).map(([nm]) => `<span class="${/^(esq|dir|frente|tras|n)$/.test(nm) ? 'e' : ''}">▲${esc(nm)}</span>`).join('');
+  return `<div class="vrow${v.length > 11 ? ' mini' : ''}" role="img" aria-label="${esc(o.rot || 'vetor')}">` + v.map((x, q) => {
+    const cl = ['vc']; if (o.fora && o.fora.has(q)) cl.push('fora'); if (o.foco && o.foco.has(q)) cl.push('foco'); if (o.ok && o.ok.has(q)) cl.push('ok'); if (o.roxo && o.roxo.has(q)) cl.push('roxo'); if (o.vazio && o.vazio.has(q)) cl.push('vz');
+    return `<div class="${cl.join(' ')}"><span class="ix">${q}</span><span class="bx">${x === null || x === undefined ? '' : esc(x)}</span><span class="pt">${ptr(q)}</span></div>`;
+  }).join('') + '</div>';
+}
+/* pilha de registros de ativação: frames [{ rot, campos:{nome:valor}, top, sub }] */
+function htmlPilha(frames) {
+  return frames.map((f, q) => `<div class="fr${q === frames.length - 1 ? ' top' : ''}${f.main ? ' main' : ''}"><span class="nm">${esc(f.rot)}${f.sub ? `<small>${f.sub}</small>` : ''}</span>` +
+    Object.entries(f.campos || {}).map(([n, v]) => `<span class="c${v && v.cl ? ' ' + v.cl : ''}"><i>${esc(n)} </i>${v === null || v === undefined ? '–' : esc(v && typeof v === 'object' ? v.v : v)}</span>`).join('') + '</div>').join('');
+}
+/* árvore genérica: nos [{ rot, seg, pai, estado: atual|ativa|feita|normal|foco|ok }] */
+function desenhaArvoreGen(svg, nos, opt = {}) {
+  if (!nos.length) { svg.setAttribute('viewBox', '0 0 300 40'); svg.style.width = '300px'; svg.innerHTML = `<text x="150" y="24" text-anchor="middle" font-size="13" fill="currentColor" opacity=".6">${opt.vazio || 'ainda sem chamadas'}</text>`; return; }
+  const filhos = nos.map(() => []);
+  nos.forEach((c, q) => { if (c.pai != null) filhos[c.pai].push(q); });
+  const NW = Math.max(opt.min || 54, ...nos.map(c => Math.max(String(c.rot).length, String(c.seg || '').length) * 7.4 + 14)), NH = c => c.seg ? 34 : 24, GX = NW + 8, GY = opt.gy || 48;
+  let folha = 0; const pos = [];
+  const lay = (q, d) => { const fs = filhos[q]; if (!fs.length) pos[q] = { x: folha++ * GX, y: d * GY }; else { fs.forEach(f => lay(f, d + 1)); pos[q] = { x: (pos[fs[0]].x + pos[fs.at(-1)].x) / 2, y: d * GY }; } };
+  nos.forEach((c, q) => { if (c.pai == null) lay(q, 0); });
+  const W = Math.max(...pos.map(o => o.x)) + NW + 10, H = Math.max(...pos.map(o => o.y)) + 44;
+  let s = '';
+  nos.forEach((c, q) => { if (c.pai != null) s += `<line x1="${pos[c.pai].x + NW / 2 + 5}" y1="${pos[c.pai].y + NH(nos[c.pai]) + 5}" x2="${pos[q].x + NW / 2 + 5}" y2="${pos[q].y + 5}" stroke="${cor('--noborda')}" stroke-width="1.4"/>`; });
+  nos.forEach((c, q) => {
+    const st = { atual: [cor('--lar'), cor('--lar'), '#fff'], ativa: [cor('--larcl'), cor('--lar'), cor('--ink')], feita: [cor('--verdecl'), cor('--verde'), cor('--verdeink')], normal: [cor('--no'), cor('--noborda'), cor('--ink')] }[c.estado || 'normal'];
+    const x = pos[q].x + 5, y = pos[q].y + 5, h = NH(c);
+    s += `<rect x="${x}" y="${y}" width="${NW}" height="${h}" rx="6" fill="${st[0]}" stroke="${st[1]}" stroke-width="1.8"/>` +
+      `<text x="${x + NW / 2}" y="${y + (c.seg ? 14 : 16)}" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="12" font-weight="700" fill="${st[2]}">${esc(c.rot)}</text>` +
+      (c.seg ? `<text x="${x + NW / 2}" y="${y + 28}" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="11" fill="${st[2]}">${esc(c.seg)}</text>` : '');
+  });
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  const cw = svg.parentNode.clientWidth - 4;
+  let e2 = Math.min(1.1, cw / W); if (e2 < .62) e2 = .62;
+  svg.style.width = Math.round(W * e2) + 'px';
+  svg.innerHTML = s;
+}
+
+
+const PREFIXO = 'cmpo';
+let tipo = 'aleatorio', N = 24, C0 = null, CURV = null;
+const textoLang = s => s;
+const TIPOS = { aleatorio: 'aleatório', ordenado: 'já ordenado', inverso: 'em ordem inversa', quase: 'quase ordenado', repetidos: 'com muitos repetidos' };
+$('corrida').innerHTML = ORDEM_A.map(a => `<div class="raia" id="r_${a}"><h3><span>${ALGS[a].nome}</span><small id="s_${a}"></small></h3><svg id="g_${a}" preserveAspectRatio="none" aria-label="Barras do vetor no ${ALGS[a].nome}"></svg><div class="num3"><span>comparações <b id="c_${a}">0</b></span><span>movimentações <b id="m_${a}">0</b></span></div><div class="barra2"><span id="p_${a}"></span></div></div>`).join('');
+function barras(a, q) {
+  const R = C0.R[a], idx = Math.min(q, R.Q.length - 1), fimA = q >= R.Q.length - 1;
+  let v = C0.v; for (let t = idx; t >= 0; t--) if (R.Q[t].v) { v = R.Q[t].v; break; }
+  const f = R.Q[idx] || { cmp: 0, mov: 0 }, n = v.length, W = 400, H = 110, bw = W / n;
+  let s = '';
+  v.forEach((x, i) => {
+    const hl = !fimA && f && (f.a === i || f.b === i);
+    const c = fimA ? cor('--verde') : hl ? (f.t === 'c' ? cor('--lar') : cor('--roxo')) : cor('--noborda');
+    s += `<rect x="${i * bw + 1}" y="${H - x / 100 * (H - 4)}" width="${Math.max(bw - 2, 1)}" height="${x / 100 * (H - 4)}" fill="${c}" opacity="${hl || fimA ? 1 : .55}"/>`;
+  });
+  const g = $('g_' + a); g.setAttribute('viewBox', `0 0 ${W} ${H}`); g.innerHTML = s;
+  $('c_' + a).textContent = fimA ? R.cmp : f.cmp; $('m_' + a).textContent = fimA ? R.mov : f.mov;
+  $('p_' + a).style.width = Math.min(100, (idx + 1) / R.Q.length * 100) + '%';
+  $('r_' + a).classList.toggle('fim', fimA);
+  $('s_' + a).textContent = fimA ? `terminou em ${R.Q.length} passos` : `${Math.round((idx + 1) / R.Q.length * 100)}%`;
+}
+function desenha(p) { for (const a of ORDEM_A) barras(a, k); grafico(); }
+function tabela() {
+  const tot = a => C0.R[a].cmp + C0.R[a].mov, min = Math.min(...ORDEM_A.map(tot));
+  $('tabela').innerHTML = '<tr><th>Método</th><th>comparações</th><th>movimentações</th><th>total</th><th>melhor caso</th><th>caso médio</th><th>pior caso</th><th>estável?</th><th>memória extra</th></tr>' +
+    ORDEM_A.slice().sort((x, y) => tot(x) - tot(y)).map(a => `<tr class="${tot(a) === min ? 'melhor' : ''}"><td><i class="cor" style="background:var(${ALGS[a].cor})"></i>${ALGS[a].nome}</td><td class="n">${C0.R[a].cmp}</td><td class="n">${C0.R[a].mov}</td><td class="n">${tot(a)}</td><td>${ALGS[a].melhor}</td><td>${ALGS[a].medio}</td><td>${ALGS[a].pior}</td><td>${ALGS[a].estavel ? 'sim' : 'não'}</td><td>${ALGS[a].memoria}</td></tr>`).join('');
+}
+function grafico() {
+  const svg = $('graf'), { ns, S } = CURV, W = 640, H = 280, L = 58, R = 120, T = 12, B = 30;
+  const yMax = Math.max(...ORDEM_A.flatMap(a => S[a])) * 1.05;
+  const X = n => L + (n - ns[0]) / (ns.at(-1) - ns[0]) * (W - L - R), Y = y => H - B - y / yMax * (H - B - T);
+  const ft = `font-family="Source Sans 3,sans-serif" font-size="12" fill="${cor('--mute')}"`;
+  let s = `<line x1="${L}" y1="${H - B}" x2="${W - R}" y2="${H - B}" stroke="${cor('--mute')}"/><line x1="${L}" y1="${T}" x2="${L}" y2="${H - B}" stroke="${cor('--mute')}"/>`;
+  for (let q = 0; q <= 4; q++) { const y = yMax / 1.05 * q / 4; s += `<line x1="${L}" x2="${W - R}" y1="${Y(y)}" y2="${Y(y)}" stroke="${cor('--line')}"/><text x="${L - 6}" y="${Y(y) + 4}" text-anchor="end" ${ft}>${Math.round(y)}</text>`; }
+  for (const n of ns) s += `<text x="${X(n)}" y="${H - B + 16}" text-anchor="middle" ${ft}>${n}</text>`;
+  s += `<text x="${(L + W - R) / 2}" y="${H - 1}" text-anchor="middle" ${ft}>n</text>`;
+  const fim = ORDEM_A.map(a => [a, Y(S[a].at(-1))]).sort((x, y) => x[1] - y[1]);
+  for (let q = 1; q < fim.length; q++) if (fim[q][1] - fim[q - 1][1] < 14) fim[q][1] = fim[q - 1][1] + 14;
+  for (const a of ORDEM_A) {
+    const c = cor(ALGS[a].cor);
+    s += `<path d="${ns.map((n, i) => (i ? 'L' : 'M') + X(n).toFixed(1) + ' ' + Y(S[a][i]).toFixed(1)).join(' ')}" fill="none" stroke="${c}" stroke-width="2.4"/>`;
+    ns.forEach((n, i) => s += `<circle cx="${X(n)}" cy="${Y(S[a][i])}" r="3" fill="${c}"/>`);
+    s += `<text x="${X(ns.at(-1)) + 8}" y="${fim.find(x => x[0] === a)[1] + 4}" font-family="Source Sans 3,sans-serif" font-size="12" font-weight="700" fill="${c}">${ALGS[a].nome}</text>`;
+  }
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.style.width = Math.min(W, svg.parentNode.clientWidth - 4) + 'px'; svg.innerHTML = s;
+}
+function notaGeral() {
+  const ord = ORDEM_A.slice().sort((x, y) => C0.R[x].Q.length - C0.R[y].Q.length);
+  return `Vetor ${TIPOS[tipo]} com n = ${N}: <code>${C0.v.join(' ')}</code>. Ordem de chegada: ${ord.map((a, q) => `${q + 1}º ${ALGS[a].nome} (${C0.R[a].Q.length})`).join(', ')}.` +
+    { ordenado: ' Com o vetor já ordenado, Bolha com parada e Inserção fazem só n − 1 comparações: O(n).', inverso: ' Ordem inversa é o pior caso da Bolha e da Inserção; o Quicksort com pivô no meio vai bem.', quase: ' Em vetores quase ordenados, a Inserção é imbatível entre os métodos simples.', repetidos: ' Com muitos repetidos, repare no Quicksort: elementos iguais ao pivô também são trocados.', aleatorio: ' Em vetores aleatórios, os métodos O(n lg n) se distanciam dos O(n²) à medida que n cresce: veja o gráfico.' }[tipo];
+}
+function carrega() {
+  para();
+  C0 = corre(tipo, N); CURV = curvas(tipo);
+  passos = Array.from({ length: C0.total }, (_, q) => ({ id: '', nota: '', final: q === C0.total - 1 }));
+  passos.forEach(p => p.nota = notaGeral());
+  passos[0].q = { p: `Antes de executar: neste vetor ${TIPOS[tipo]}, qual método você acha que termina primeiro? E por último?`, r: 'Execute para conferir. A tabela abaixo mostra as contagens, e o gráfico mostra como cada método cresce com n para este tipo de vetor.' };
+  k = 0; tabela();
+  $('titGraf').textContent = `Comparações + movimentações em função de n (vetor ${TIPOS[tipo]})`;
+  mostra();
+}
+function executar() {
+  const r = lerInt($('inN').value, 4, 40, 'n');
+  if (r.erro) { $('dicaEnt').textContent = r.erro; $('dicaEnt').className = 'dica erro'; return; }
+  $('dicaEnt').className = 'dica'; N = r.v; tipo = $('tipo').value; carrega();
+}
+$('bExec').onclick = executar; $('tipo').onchange = executar;
+$('inN').addEventListener('keydown', ev => { if (ev.key === 'Enter') { ev.preventDefault(); executar(); } });
+ligaPlayer();
+$('vel').innerHTML = '<option value="200">lento</option><option value="60" selected>normal</option><option value="20">rápido</option><option value="5">muito rápido</option>';
+carrega();
+
+}
+</script>
+</body>
+</html>
