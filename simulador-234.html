@@ -1,0 +1,798 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script>try{const t=localStorage.getItem('temaSite');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
+<title>Árvore 2-3-4</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: material de aula da PUC Minas, mesmo padrão dos simuladores de ABP e AVL.
+   IDEA: a árvore 2-3-4 fica sempre perfeitamente balanceada: todas as folhas no mesmo nível. Na inserção de cima para baixo, todo nó cheio (3 chaves) encontrado no caminho é dividido antes de descer, e a chave do meio sobe para o pai.
+   PICTURE: nós com 1, 2 ou 3 chaves e 2, 3 ou 4 filhos; o caminho da inserção aceso, o nó dividido em roxo e a chave que sobe em destaque.
+   COLOUR and TYPE: azul-marinho e dourado do template; laranja = nó e chave em exame; roxo = nó recém-criado ou dividido; verde = chave inserida ou encontrada.
+   LAYOUT: valor e operações no alto, player fixo, programa e classes à esquerda, árvore e variáveis à direita. */
+:root{color-scheme:light dark;
+ --bg:light-dark(#f6f7f9,#0e1522);--card:light-dark(#fff,#16202f);--ink:light-dark(#18202b,#e6ebf2);--mute:light-dark(#5b6573,#9aa6b6);
+ --navy:#0b2d5b;--navyink:light-dark(#0b2d5b,#a9c3e8);--gold:#c9a227;--goldcl:light-dark(#fdf6dd,#2e2810);--line:light-dark(#d9dfe8,#2a3647);
+ --no:light-dark(#e8eef7,#1d2c44);--noborda:light-dark(#0b2d5b,#7fa3d6);
+ --lar:#d9822b;--larcl:light-dark(#fcebd9,#3a2a16);--verde:#2e7d4f;--verdecl:light-dark(#dff2e6,#173323);--verdeink:light-dark(#2e7d4f,#6fcf97);
+ --verm:#b3261e;--vermcl:light-dark(#fcedec,#3b1a18);--roxo:light-dark(#6b3fa0,#b48fe0);--roxocl:light-dark(#eee6f7,#2a1f3a);
+ --codebg:light-dark(#f3f5f8,#101826)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Source Sans 3",system-ui,sans-serif;overflow-x:clip}
+header{background:var(--navy);color:#fff;border-bottom:4px solid var(--gold);padding:14px max(3vw,14px)}
+header h1{margin:0;font-size:clamp(22px,3vw,30px);line-height:1.1}
+header p{margin:4px 0 0;color:#c8d6ea;font-size:15px}
+header a{color:#fff}
+main{padding:14px max(3vw,14px) 40px;max-width:1500px;margin:auto}
+code{font-family:"JetBrains Mono",monospace;font-size:.9em}
+.ops{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.grp{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.grp+.grp{border-left:1px solid var(--line);padding-left:14px}
+.lb{font-size:14px;color:var(--mute)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{border:0;border-radius:0;min-width:56px}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed=true]{background:var(--navy);color:#fff}
+input[type=text]{font:15px "JetBrains Mono",monospace;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);min-height:40px}
+input.num{width:5.2em}input.vet{width:15em}input.txt{width:9em}
+input.erro{border-color:var(--verm);box-shadow:0 0 0 2px var(--vermcl)}
+button,select{font:600 15px "Source Sans 3",sans-serif;min-height:40px;padding:6px 12px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--navyink)}
+button.pri{background:var(--navy);color:#fff;border-color:var(--navy)}
+button.pri:hover{background:#123f7d}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:1px}
+button:disabled{opacity:.45;cursor:default}
+.dica{margin:6px 2px 0;font-size:14px;color:var(--mute)}
+.dica.erro{color:var(--verm);font-weight:600}
+.analise{margin-top:10px;padding:8px 12px;border-radius:8px;background:var(--goldcl);border-left:4px solid var(--gold);font-size:15px}
+.analise.pior{background:var(--vermcl);border-left-color:var(--verm)}
+.analise.melhor{background:var(--verdecl);border-left-color:var(--verde)}
+.player{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 12px;position:sticky;top:0;z-index:5;box-shadow:0 4px 14px rgba(11,45,91,.12)}
+.player input[type=range]{flex:1 1 200px;accent-color:var(--navy);min-height:40px}
+.cont{font:14px "JetBrains Mono",monospace;color:var(--mute);white-space:nowrap}
+.palco{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:14px;margin-top:14px;align-items:start}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.tit{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid var(--line);font-weight:700;color:var(--navyink);font-size:15px}
+.tit small{font-weight:400;color:var(--mute)}
+.tit button{min-height:32px;padding:2px 10px;font-size:13px}
+.sep{border-top:1px solid var(--line)}
+pre.cod{margin:0;padding:8px 0;background:var(--codebg);font:13.5px/1.65 "JetBrains Mono",monospace;overflow:auto}
+pre.cod div{padding:0 12px 0 10px;border-left:4px solid transparent;white-space:pre}
+pre.cod div.at{background:var(--larcl);border-left-color:var(--lar)}
+pre.cod div.esp{background:var(--no);border-left-color:var(--noborda)}
+pre.cod .n{display:inline-block;width:2.2em;color:var(--mute);opacity:.6;user-select:none}
+.kw{color:light-dark(#0b2d5b,#8fb5ec);font-weight:600}.nu{color:light-dark(#1750eb,#9ab8ff)}.st{color:light-dark(#8a4b0f,#e6b17a)}
+/* expressão e estrutura */
+.expr{margin:10px 12px 0;padding:8px 12px;border:1px dashed var(--noborda);border-radius:8px;font:600 15px/1.6 "JetBrains Mono",monospace;overflow-wrap:anywhere;background:var(--codebg)}
+.expr .rot{display:block;font:600 12px "Source Sans 3",sans-serif;color:var(--mute);margin-bottom:2px}
+.expr .v{color:var(--verdeink)}
+.vis{margin:10px 12px 0}
+.vis:empty{display:none}
+.vrow{display:flex;flex-wrap:wrap;gap:4px 4px;justify-content:center;padding-bottom:4px}
+.vc{display:flex;flex-direction:column;align-items:center;width:46px;transition:opacity .25s}
+.vc .ix{font:12px "JetBrains Mono",monospace;color:var(--mute)}
+.vc .bx{width:44px;height:38px;border:2px solid var(--noborda);border-radius:6px;background:var(--card);display:grid;place-items:center;font:700 16px "JetBrains Mono",monospace;transition:background .2s,border-color .2s}
+.vc.fora{opacity:.3}
+.vc.foco .bx{border-color:var(--lar);background:var(--larcl);box-shadow:0 0 0 3px var(--larcl)}
+.vc.ok .bx{border-color:var(--verde);background:var(--verdecl)}
+.vc.foco.ok .bx{box-shadow:0 0 0 3px var(--verdecl)}
+.vc .pt{min-height:34px;font:700 12px/1.15 "JetBrains Mono",monospace;color:var(--lar);text-align:center;white-space:nowrap}
+.vc .pt span{display:block}
+.vc .pt span.e{color:var(--navyink)}
+.vtit{font:600 13px "Source Sans 3",sans-serif;color:var(--mute);margin-bottom:4px}
+#hanoi{display:block;width:100%;max-width:520px;height:auto;margin:auto}
+.fibt{display:flex;flex-wrap:wrap;gap:4px;justify-content:center}
+.fibt div{border:1px solid var(--line);border-radius:6px;padding:2px 8px;text-align:center;font:13px "JetBrains Mono",monospace;min-width:62px}
+.fibt div b{display:block;font-size:18px}
+.fibt div.rep{border-color:var(--verm);background:var(--vermcl)}
+.fibt div.rep b{color:var(--verm)}
+.fibt div.at{border-color:var(--lar);box-shadow:0 0 0 2px var(--lar)}
+.nota{margin:10px 12px;padding:9px 12px;border-radius:8px;background:var(--larcl);border-left:4px solid var(--lar);min-height:46px}
+.nota.fim{background:var(--verdecl);border-left-color:var(--verde)}
+.pare{margin:0 12px 10px;border:2px solid var(--gold);border-radius:8px;padding:10px 12px;display:flex;flex-direction:column;gap:8px;background:light-dark(#fdf8e6,#2a2412)}
+.pare .titulo{font-weight:700;color:light-dark(#7a6110,#e6c55a);font-size:14px}
+.pare .resposta{border-top:1px dashed var(--line);padding-top:8px;margin:0}
+.pare p{margin:0}
+.pare button{align-self:flex-start}
+.baixo{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);border-top:1px solid var(--line)}
+.baixo>div{padding:8px 12px 12px}
+.baixo>div+div{border-left:1px solid var(--line)}
+h3{margin:0 0 6px;font:700 13px "Source Sans 3",sans-serif;color:var(--mute)}
+.fr{display:flex;flex-wrap:wrap;gap:5px;align-items:center;padding:4px 6px;margin-top:4px;border:1px solid var(--line);border-radius:6px;font:13px "JetBrains Mono",monospace;transition:background .2s}
+.fr.top{border-color:var(--lar);background:var(--larcl);border-width:2px}
+.fr.main{border-style:dashed}
+.fr .nm{flex:1 1 100%;color:var(--mute);font-size:12.5px;font-weight:700}
+.fr .nm small{font-weight:400;font-family:"Source Sans 3",sans-serif;font-size:12.5px;margin-left:6px}
+.fr.top .nm{color:var(--ink)}
+.c{border:1px solid var(--noborda);background:var(--card);padding:0 6px;border-radius:3px}
+.c i{font-style:normal;color:var(--mute)}
+.c.rc{border-style:dashed}
+.c.rt{border-color:var(--verde);background:var(--verdecl);color:var(--verdeink);font-weight:700}
+.cont3{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 12px;font-size:14px}
+.cont3 b{display:block;font:700 20px "JetBrains Mono",monospace;color:var(--navyink)}
+pre.tela{margin:4px 0 0;min-height:54px;max-height:170px;overflow:auto;padding:6px 10px;border-radius:6px;background:light-dark(#18202b,#060a12);color:#d6f5dd;font:13px/1.45 "JetBrains Mono",monospace}
+.arvbox{border-top:1px solid var(--line);padding:8px 12px 12px}
+.arvsc{overflow-x:auto}
+#arvRec{height:auto;display:block;margin:0 auto}
+.leg{display:flex;flex-wrap:wrap;gap:14px;font-size:14px;color:var(--mute);margin-top:10px;align-items:center}
+.leg span{display:inline-flex;align-items:center;gap:6px}
+.leg i{display:inline-block;width:16px;height:16px;border-radius:4px;border:2px solid}
+footer{max-width:1500px;margin:auto;padding:0 max(3vw,14px) 28px;color:var(--mute);font-size:14px}
+@media(max-width:1000px){.palco{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.player{position:static}.grp+.grp{border-left:0;padding-left:0}.baixo{grid-template-columns:minmax(0,1fr)}.baixo>div+div{border-left:0;border-top:1px solid var(--line)}input.vet{width:100%}.vc{width:36px}.vc .bx{width:34px;height:32px;font-size:14px}pre.cod{font-size:12.5px}}
+@media(prefers-reduced-motion:reduce){.vc,.vc .bx,.fr{transition:none}}
+
+/* sem ligaduras: != e <= aparecem como no teclado, não como ≠ e ≤ */
+code,kbd,pre,.codigo,.console,svg text,input,textarea{font-variant-ligatures:none;font-feature-settings:"liga" 0,"calt" 0}
+
+/* seletor de tema (automático, claro, escuro): a escolha vale para todas as páginas do site */
+header{position:relative}
+.tema{position:absolute;top:10px;right:max(3vw,14px);font:600 14px "Source Sans 3",system-ui,sans-serif;min-height:34px;padding:3px 12px;border-radius:8px;border:1px solid currentColor;background:transparent;color:inherit;cursor:pointer;opacity:.9;white-space:nowrap}
+.tema:hover{opacity:1;background:rgba(127,127,127,.18)}
+.tema:focus-visible{outline:3px solid #c9a227;outline-offset:2px}
+@media(min-width:701px){header h1{padding-right:8.5em}}
+@media(max-width:700px){.tema{position:static;margin-top:8px}}
+
+.cm{color:var(--mute);font-style:italic}
+pre.cod{position:relative}
+.vc.ok .bx{border-color:var(--verde);background:var(--verdecl)}
+.vc.foco .bx{border-color:var(--lar);background:var(--larcl);box-shadow:0 0 0 3px var(--larcl)}
+.vc.roxo .bx{border-color:var(--roxo);background:var(--roxocl);box-shadow:none}
+.vc.vz .bx{border-style:dashed;opacity:.55}
+.nota.erro{background:var(--vermcl);border-left-color:var(--verm)}
+.painel{margin:10px 12px 0}
+.vtit{font:600 13px "Source Sans 3",sans-serif;color:var(--mute);margin-bottom:4px}
+.contg{display:flex;flex-wrap:wrap;gap:6px 22px;font-size:14px;margin:8px 12px 0}
+.contg b{display:block;font:700 20px "JetBrains Mono",monospace;color:var(--navyink)}
+.arvsc svg{height:auto;display:block;margin:0 auto}
+.vrow.mini{gap:3px}.vrow.mini .vc{width:38px}.vrow.mini .vc .bx{width:36px;font-size:14px}
+@media(max-width:600px){.vrow.mini .vc{width:30px}.vrow.mini .vc .bx{width:28px;height:30px;font-size:12px}.vrow.mini .vc .pt{font-size:10px}}
+
+.arvsc svg{max-width:none}
+.vars{display:flex;flex-wrap:wrap;gap:6px}
+#botoes button{min-height:38px}
+.leg i.circ{border-radius:50%}
+
+</style>
+</head>
+<body>
+<header>
+  <h1>Árvore 2-3-4</h1>
+  <p>Algoritmos e Estruturas de Dados · PUC Minas · inserção de cima para baixo com divisão dos nós cheios, em Java ou C#: a árvore sempre com todas as folhas no mesmo nível · <a href="index.html">todos os simuladores</a></p>
+<button type="button" class="tema" id="temaBtn" title="Mudar o tema: automático (segue o sistema), claro ou escuro"></button>
+<script>(() => {
+  const b = document.getElementById('temaBtn'), R = document.documentElement, O = ['auto', 'light', 'dark'];
+  const T = { auto: 'Tema: automático', light: 'Tema: claro', dark: 'Tema: escuro' };
+  let t = 'auto'; try { const s = localStorage.getItem('temaSite'); if (O.includes(s)) t = s; } catch (e) { }
+  const aplica = () => { if (t === 'auto') delete R.dataset.theme; else R.dataset.theme = t; b.textContent = T[t]; b.setAttribute('aria-label', T[t] + '. Clique para mudar.'); };
+  aplica();
+  b.onclick = () => { t = O[(O.indexOf(t) + 1) % 3]; try { localStorage.setItem('temaSite', t); } catch (e) { } aplica(); };
+  addEventListener('storage', ev => { if (ev.key === 'temaSite') { t = O.includes(ev.newValue) ? ev.newValue : 'auto'; aplica(); } });
+})();</script>
+</header>
+<main>
+  <div class="ops" role="group" aria-label="Opções">
+    <div class="grp"><span class="lb">Linguagem</span><div class="seg" id="langs" role="group" aria-label="Linguagem do código"></div></div>
+    <div class="grp"><label class="lb" for="inX">valor</label><input type="text" id="inX" class="num" value="35" autocomplete="off" spellcheck="false" aria-describedby="dicaEnt"></div>
+    <div class="grp" id="botoes" role="group" aria-label="Operações"></div>
+    <div class="grp"><label class="lb" for="exemplo">Exemplos</label><select id="exemplo"></select><button type="button" id="bNovo">Reiniciar (árvore vazia)</button></div>
+  </div>
+  <p class="dica" id="dicaEnt"></p>
+  <div class="analise" id="analise">Cada nó tem 1, 2 ou 3 chaves (nó 2, 3 ou 4) e, se não for folha, um filho a mais que chaves. Na inserção, a árvore desce da raiz até uma folha e <b>divide todo nó cheio que encontrar no caminho</b>: a chave do meio sobe para o pai. Assim a folha sempre tem espaço, e a árvore só cresce quando a raiz é dividida, ficando com todas as folhas no mesmo nível. Altura no máximo ⌊lg(n + 1)⌋: pesquisa e inserção O(lg n). A árvore rubro-negra é uma forma de representar a 2-3-4 como árvore binária.</div>
+  <p class="dica">Cada operação vira uma linha do programa e é executada passo a passo. Na execução automática, o simulador para nos quadros <b>Pare e pense</b>. Use <b>←</b> e <b>→</b> para voltar e avançar.</p>
+  <div class="player" role="group" aria-label="Controle dos passos">
+    <button id="pIni" type="button" title="Primeiro passo" aria-label="Primeiro passo">⏮</button>
+    <button id="pAnt" type="button" title="Passo anterior (←)" aria-label="Passo anterior">◀</button>
+    <button id="pPlay" type="button" class="pri" title="Executar / pausar" aria-label="Executar ou pausar" style="min-width:150px">▶ Executar</button>
+    <button id="pPro" type="button" title="Próximo passo (→)" aria-label="Próximo passo">▶|</button>
+    <button id="pFim" type="button" title="Último passo" aria-label="Último passo">⏭</button>
+    <input type="range" id="barra" min="0" value="0" aria-label="Passo da execução">
+    <span class="cont" id="contador"></span>
+    <select id="modo" aria-label="Modo de execução"><option value="auto">Execução automática</option><option value="manual">Um passo por clique</option></select>
+    <select id="vel" aria-label="Velocidade"><option value="2000">0,5×</option><option value="1100" selected>1×</option><option value="550">2×</option><option value="250">4×</option></select>
+  </div>
+  <div class="palco">
+    <section class="card" aria-label="Código">
+      <div class="tit"><span>Programa</span><small id="arq"></small></div>
+      <pre class="cod" id="codM" style="max-height:200px"></pre>
+      <div class="tit sep"><span>Classes No234 e Arvore234</span></div>
+      <pre class="cod" id="codF" style="max-height:680px"></pre>
+    </section>
+    <section class="card" aria-label="Execução">
+      <div class="tit"><span>Execução</span><small id="opAtual"></small></div>
+      <div class="nota" id="nota" aria-live="polite"></div>
+      <div class="pare" id="pare" hidden>
+        <span class="titulo">Pare e pense</span>
+        <p id="pareQ"></p>
+        <button id="pareBtn" type="button">Mostrar resposta</button>
+        <p class="resposta" id="pareR" hidden></p>
+      </div>
+
+      <div class="arvbox"><h3 id="titArv">Árvore 2-3-4</h3><div class="arvsc"><svg id="arv" role="img" aria-label="Desenho da árvore"></svg></div></div>
+
+      <div class="baixo"><div><h3>Pilha de execução e variáveis (topo embaixo)</h3><div id="pilha"></div></div><div><h3>Tela</h3><pre class="tela" id="tela"></pre></div></div>
+    </section>
+  </div>
+  <div class="leg"><span><i style="background:var(--larcl);border-color:var(--lar)"></i>nó e chave em exame · linha em execução</span>
+    <span><i style="background:var(--roxocl);border-color:var(--roxo)"></i>nó cheio sendo dividido · nó novo</span>
+    <span><i style="background:var(--verdecl);border-color:var(--verde)"></i>chave inserida ou encontrada</span></div>
+</main>
+<footer>Algoritmos e Estruturas de Dados · PUC Minas · Prof. Rodrigo Richard Gomes · os códigos em Java e C# foram compilados e testados</footer>
+<script>
+/* ===================== núcleo: código exibido e geração dos passos ===================== */
+
+const MARCA = /\s*⟨([^⟩]+)⟩\s*$/;
+function processa(txt) {
+  const linhas = [], ids = {};
+  txt.split('\n').forEach((l, n) => {
+    const mm = l.match(MARCA);
+    if (mm) { for (const id of mm[1].split(',')) (ids[id] = ids[id] || []).push(n); l = l.replace(MARCA, ''); }
+    linhas.push(l.replace(/\s+$/, ''));
+  });
+  return { linhas, ids };
+}
+function allman(txt) {
+  const out = [];
+  for (const l of txt.split('\n')) {
+    const m = l.match(/^(\s*)(\S.*?)\s*\{(\s*⟨[^⟩]+⟩)?\s*$/);
+    if (m && !/^\s*(\{|\}|=)/.test(m[2]) && !/[=(,]\s*$/.test(m[2])) { out.push(m[1] + m[2] + (m[3] ? m[3].trim() : '')); out.push(m[1] + '{'); }
+    else out.push(l);
+  }
+  return out.join('\n');
+}
+const cap = s => s[0].toUpperCase() + s.slice(1);
+const LANGS = { c: { nome: 'C', arq: 'main.c' }, cpp: { nome: 'C++', arq: 'main.cpp' }, java: { nome: 'Java', arq: 'Main.java' }, cs: { nome: 'C#', arq: 'Program.cs' } };
+const TT = {
+  c: { st: '', BOOL: 'bool', VET: 'int v[]', NOVOVET: n => `int *aux = malloc(${n} * sizeof(int));`, LIBERA: 'free(aux);' },
+  cpp: { st: '', BOOL: 'bool', VET: 'int v[]', NOVOVET: n => `int *aux = new int[${n}];`, LIBERA: 'delete[] aux;' },
+  java: { st: 'static ', BOOL: 'boolean', VET: 'int[] v', NOVOVET: n => `int[] aux = new int[${n}];`, LIBERA: '' },
+  cs: { st: 'static ', BOOL: 'bool', VET: 'int[] v', NOVOVET: n => `int[] aux = new int[${n}];`, LIBERA: '' }
+};
+const PRI = { c: x => `printf("%d\\n", ${x});`, cpp: x => `cout << ${x} << endl;`, java: x => `System.out.println(${x});`, cs: x => `Console.WriteLine(${x});` };
+/* modelo -> linguagem: @ = início de assinatura; BOOL, VET; NOVOVET(n); LIBERA; PRINT(x); linhas vazias de LIBERA somem */
+function traduz(t, lang, fns) {
+  const L = TT[lang];
+  let s = t.replace(/^@/gm, L.st).replace(/\bBOOL\b/g, L.BOOL).replace(/\bVET\b/g, L.VET)
+    .replace(/NOVOVET\(([^)]*)\);/g, (m, n) => L.NOVOVET(n)).replace(/PRINT\(([^;]+)\);/g, (m, x) => PRI[lang](x));
+  s = s.split('\n').filter(l => !(l.includes('LIBERA;') && !L.LIBERA)).map(l => l.replace('LIBERA;', L.LIBERA)).join('\n');
+  if (lang === 'cs') { s = allman(s); for (const f of fns || []) s = s.replace(new RegExp('\\b' + f + '\\(', 'g'), cap(f) + '('); }
+  return s;
+}
+const decVet = (lang, v) => lang === 'c' || lang === 'cpp' ? `int v[] = { ${v.join(', ')} };\nint n = sizeof(v) / sizeof(v[0]);` : `int[] v = { ${v.join(', ')} };`;
+const tamVet = lang => ({ c: 'n', cpp: 'n', java: 'v.length', cs: 'v.Length' }[lang]);
+const escreveVet = lang => ({
+  c: 'for (int i = 0; i < n; i++)\n    printf("%d ", v[i]);\nprintf("\\n");',
+  cpp: 'for (int i = 0; i < n; i++)\n    cout << v[i] << " ";\ncout << endl;',
+  java: 'for (int i = 0; i < v.length; i++)\n    System.out.print(v[i] + " ");\nSystem.out.println();',
+  cs: 'for (int i = 0; i < v.Length; i++)\n    Console.Write(v[i] + " ");\nConsole.WriteLine();'
+}[lang]);
+function programa(lang, funcs, corpoMain, inc = {}) {
+  const ind = (t, s) => t.split('\n').map(l => l ? s + l : l).join('\n');
+  const F = funcs.length ? funcs.join('\n\n') + '\n\n' : '';
+  if (lang === 'c') return ['#include <stdio.h>', ...(inc.c || []).map(h => `#include <${h}>`)].join('\n') + `\n\n${F}int main(void) {\n${ind(corpoMain, '    ')}\n    return 0;\n}\n`;
+  if (lang === 'cpp') return ['#include <iostream>', ...(inc.cpp || []).map(h => `#include <${h}>`)].join('\n') + `\nusing namespace std;\n\n${F}int main() {\n${ind(corpoMain, '    ')}\n    return 0;\n}\n`;
+  if (lang === 'java') return `public class Main {\n${F ? ind(F, '    ') : ''}    public static void main(String[] args) {\n${ind(corpoMain, '        ')}\n    }\n}\n`;
+  return `using System;\n\nclass Program\n{\n${F ? ind(F, '    ') : ''}    static void Main()\n    {\n${ind(corpoMain, '        ')}\n    }\n}\n`;
+}
+function lerInt(txt, min, max, nome) {
+  const t = String(txt).trim();
+  if (!/^-?\d+$/.test(t)) return { erro: `${nome} deve ser um número inteiro.` };
+  const v = +t; if (v < min || v > max) return { erro: `${nome} deve estar entre ${min} e ${max}.` };
+  return { v };
+}
+function lerVet(txt, minT, maxT, minV, maxV) {
+  const p = String(txt).trim().split(/[\s,;]+/).filter(Boolean);
+  if (p.length < minT || p.length > maxT || p.some(x => !/^-?\d+$/.test(x) || +x < minV || +x > maxV))
+    return { erro: `Digite de ${minT} a ${maxT} inteiros entre ${minV} e ${maxV}, separados por espaço ou vírgula.` };
+  return { v: p.map(Number) };
+}
+const clone = o => JSON.parse(JSON.stringify(o));
+
+
+/* Java -> C#: tipos, métodos de String/ArrayList, escrita, chaves no estilo Allman e métodos em PascalCase */
+function allmanCS(txt) {
+  const out = [];
+  for (const l of txt.split('\n')) {
+    const ind = l.match(/^\s*/)[0];
+    let m;
+    if ((m = l.match(/^(\s*)\}\s*else(.*?)\s*\{(\s*⟨[^⟩]+⟩)?\s*$/))) { out.push(m[1] + '}'); out.push(m[1] + 'else' + m[2] + (m[3] ? m[3].trim() : '')); out.push(m[1] + '{'); continue; }
+    if ((m = l.match(/^(\s*)\}\s*else\s*$/))) { out.push(m[1] + '}'); out.push(m[1] + 'else'); continue; }
+    if ((m = l.match(/^(\s*)(\S.*?)\s*\{(\s*⟨[^⟩]+⟩)?\s*$/)) && !/^\s*(\{|\}|=)/.test(m[2]) && !/[=(,]\s*$/.test(m[2])) { out.push(m[1] + m[2] + (m[3] ? m[3].trim() : '')); out.push(m[1] + '{'); continue; }
+    out.push(l);
+  }
+  return out.join('\n');
+}
+function paraCS(java, metodos) {
+  let s = java.replace(/\bboolean\b/g, 'bool').replace(/\bString\b/g, 'string').replace(/ArrayList<String>/g, 'List<string>').replace(/new ArrayList<>\(\)/g, 'new List<string>()')
+    .replace(/(\w+)\.get\(([^()]+)\)/g, '$1[$2]').replace(/\.add\(/g, '.Add(').replace(/\.size\(\)/g, '.Count').replace(/\.length\(\)/g, '.Length').replace(/\.length\b/g, '.Length')
+    .replace(/(\w+)\.charAt\(([^()]+)\)/g, '$1[$2]').replace(/(\w+(?:\[[^\]]+\])?)\.substring\(([^,()]+), ([^()]+?) \+ 1\)/g, '$1.Substring($2, $3 - $2 + 1)')
+    .replace(/System\.out\.println\(/g, 'Console.WriteLine(').replace(/System\.out\.print\(/g, 'Console.Write(').replace(/ throws Exception/g, '').replace(/static final /g, 'const ');
+  for (const f of metodos) s = s.replace(new RegExp('\\b' + f + '\\(', 'g'), cap(f) + '(');
+  return allmanCS(s);
+}
+function programaArv(lang, classes, linhasMain) {
+  const ind = (t, p) => t.split('\n').map(l => l ? p + l : l).join('\n');
+  if (lang === 'java') return `import java.util.ArrayList;\n\n${classes}\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n${ind(linhasMain, '        ')}\n    }\n}\n`;
+  return `using System;\nusing System.Collections.Generic;\n\n${classes}\n\nclass Program\n{\n    static void Main()\n    {\n${ind(linhasMain, '        ')}\n    }\n}\n`;
+}
+const fmtB = (lang, b) => lang === 'cs' ? (b ? 'True' : 'False') : String(b);
+
+const METODOS = ['pesquisar', 'inserir', 'posicao', 'dividir', 'mostrar', 'folha'];
+const JAVA = `class No234 {
+    public int n = 0;
+    public int[] chave = new int[3];
+    public No234[] filho = new No234[4];
+
+    public boolean folha() {
+        return filho[0] == null;
+    }
+}
+
+class Arvore234 {
+    private No234 raiz = null;
+
+    public boolean pesquisar(int x) {⟨p0⟩
+        No234 no = raiz;⟨p1⟩
+        while (no != null) {⟨p2⟩
+            int i = posicao(no, x);⟨p3⟩
+            if (i < no.n && no.chave[i] == x)⟨p4⟩
+                return true;⟨p5⟩
+            no = no.folha() ? null : no.filho[i];⟨p6⟩
+        }
+        return false;⟨p7⟩
+    }
+
+    public void inserir(int x) {⟨i0⟩
+        if (pesquisar(x))⟨i1⟩
+            return;⟨i2⟩
+        if (raiz == null) {⟨i3⟩
+            raiz = new No234();⟨i4⟩
+            raiz.chave[0] = x;
+            raiz.n = 1;
+            return;
+        }
+        // raiz cheia: divide antes de descer (é assim que a árvore cresce em altura)
+        if (raiz.n == 3) {⟨i5⟩
+            No234 nova = new No234();⟨i6⟩
+            nova.filho[0] = raiz;
+            dividir(nova, 0);⟨i7⟩
+            raiz = nova;⟨i8⟩
+        }
+        No234 no = raiz;⟨i9⟩
+        while (!no.folha()) {⟨ia⟩
+            int i = posicao(no, x);⟨ib⟩
+            // filho cheio: divide antes de descer
+            if (no.filho[i].n == 3) {⟨ic⟩
+                dividir(no, i);⟨id⟩
+                if (x > no.chave[i])⟨ie⟩
+                    i++;⟨if⟩
+            }
+            no = no.filho[i];⟨ig⟩
+        }
+        int j = no.n;⟨ih⟩
+        while (j > 0 && no.chave[j - 1] > x) {⟨ii⟩
+            no.chave[j] = no.chave[j - 1];⟨ij⟩
+            j--;
+        }
+        no.chave[j] = x;⟨ik⟩
+        no.n++;⟨il⟩
+    }⟨im⟩
+
+    // primeira posição i com x <= chave[i] (ou n, se x é maior que todas)
+    private int posicao(No234 no, int x) {
+        int i = 0;
+        while (i < no.n && x > no.chave[i])
+            i++;
+        return i;
+    }
+
+    // pai.filho[i] tem 3 chaves: a do meio sobe para o pai e o resto vira dois nós
+    private void dividir(No234 pai, int i) {⟨d0⟩
+        No234 cheio = pai.filho[i];⟨d1⟩
+        No234 dir = new No234();⟨d2⟩
+        dir.chave[0] = cheio.chave[2];⟨d3⟩
+        dir.n = 1;
+        dir.filho[0] = cheio.filho[2];⟨d4⟩
+        dir.filho[1] = cheio.filho[3];
+        for (int j = pai.n; j > i; j--) {⟨d5⟩
+            pai.chave[j] = pai.chave[j - 1];
+            pai.filho[j + 1] = pai.filho[j];
+        }
+        pai.chave[i] = cheio.chave[1];⟨d6⟩
+        pai.filho[i + 1] = dir;⟨d7⟩
+        pai.n++;
+        cheio.n = 1;⟨d8⟩
+        cheio.filho[2] = null;
+        cheio.filho[3] = null;
+    }⟨d9⟩
+
+    public void mostrar() {⟨m0⟩
+        mostrar(raiz);
+        System.out.println();
+    }
+
+    private void mostrar(No234 no) {
+        if (no == null)
+            return;
+        System.out.print("(");
+        for (int k = 0; k < no.n; k++)
+            System.out.print((k > 0 ? " " : "") + no.chave[k]);
+        if (!no.folha())
+            for (int k = 0; k <= no.n; k++) {
+                System.out.print(" ");
+                mostrar(no.filho[k]);
+            }
+        System.out.print(")");
+    }
+}`;
+function codigoClasses(lang) { return lang === 'cs' ? paraCS(JAVA, METODOS) : JAVA; }
+function linhaMain(lang, op) {
+  const m = f => lang === 'cs' ? cap(f) : f, pr = lang === 'cs' ? 'Console.WriteLine' : 'System.out.println';
+  if (op.nome === 'new') return 'Arvore234 a = new Arvore234();';
+  if (op.nome === 'pesquisar') return `${pr}(a.${m('pesquisar')}(${op.x}));`;
+  if (op.nome === 'mostrar') return `a.${m('mostrar')}();`;
+  return `a.${m('inserir')}(${op.x});`;
+}
+/* modelo: E = { nos: { id: { n, chave:[3], filho:[4] } }, raiz, seq } */
+const novoNo = E => { const id = 'n' + (E.seq++); E.nos[id] = { n: 0, chave: [0, 0, 0], filho: [null, null, null, null] }; return id; };
+const folha = (E, id) => E.nos[id].filho[0] === null;
+const posicao = (E, id, x) => { const N = E.nos[id]; let i = 0; while (i < N.n && x > N.chave[i]) i++; return i; };
+const chaves = (E, id) => E.nos[id].chave.slice(0, E.nos[id].n);
+function existe(E, x) { let no = E.raiz; while (no) { const i = posicao(E, no, x); if (i < E.nos[no].n && E.nos[no].chave[i] === x) return true; no = folha(E, no) ? null : E.nos[no].filho[i]; } return false; }
+function mostrarTxt(E) {
+  const r = id => { if (!id) return ''; const N = E.nos[id]; let s = '(' + chaves(E, id).join(' '); if (!folha(E, id)) for (let k = 0; k <= N.n; k++) s += ' ' + r(N.filho[k]); return s + ')'; };
+  return r(E.raiz);
+}
+function executaOp(lang, E, op, tela) {
+  const passos = [];
+  let vars = {}, foco = null, roxo = [], chaveF = null, ok = null, frames = [], esp = [['m', 'op']], extra = [];
+  const P = (id, nota, x = {}) => passos.push({ id, nota, pane: x.pane || 'f', esp: esp.slice(), E: clone(E), vars: { ...vars }, foco, roxo: roxo.slice(), chaveF, ok, frames: clone(frames), extra: extra.slice(), tela: tela.slice(), ...x });
+  const txtNo = id => id ? '[' + chaves(E, id).join(' ') + ']' : 'null';
+  if (op.nome === 'new') {
+    E.nos = {}; E.raiz = null; E.seq = 0;
+    P('op', '<code>new Arvore234()</code>: a árvore começa vazia, com <code>raiz = null</code>.', { pane: 'm', final: true });
+    return passos;
+  }
+  P('op', `O programa chama <code>${linhaMain(lang, op).replace(/^(Console\.WriteLine|System\.out\.println)\((.*)\);$/, '$2').replace(/;$/, '')}</code>.`, { pane: 'm' });
+  if (op.nome === 'mostrar') {
+    frames = [{ rot: 'mostrar()', campos: {} }];
+    P('m0', 'Percorre a árvore escrevendo cada nó entre parênteses, com suas chaves e depois seus filhos.');
+    tela.push(mostrarTxt(E)); frames = [];
+    P('op', 'Fim de mostrar().', { pane: 'm', final: true });
+    return passos;
+  }
+  if (op.nome === 'pesquisar') {
+    const x = op.x; frames = [{ rot: `pesquisar(${x})`, campos: { x } }];
+    P('p0', `Começa <code>pesquisar(${x})</code>.`);
+    let no = E.raiz; vars = { no: txtNo(no) }; foco = no; P('p1', '<code>no = raiz</code>.');
+    for (;;) {
+      if (!no) { foco = null; P('p2', '<code>no != null</code>? <b>false</b>: caiu fora da árvore.'); P('p7', `<code>return false</code>: ${x} não está na árvore.`); tela.push(fmtB(lang, false)); frames = []; vars = {}; P('op', 'O programa escreve o resultado.', { pane: 'm', final: true }); return passos; }
+      P('p2', '<code>no != null</code>? <b>true</b>.');
+      const i = posicao(E, no, x); vars.i = i; chaveF = [no, i];
+      P('p3', `<code>i = posicao(no, ${x}) = ${i}</code>: ${i < E.nos[no].n ? `primeira chave ≥ ${x} é chave[${i}] = ${E.nos[no].chave[i]}` : `${x} é maior que todas as chaves do nó`}.`);
+      const achou = i < E.nos[no].n && E.nos[no].chave[i] === x;
+      P('p4', `<code>chave[${i}] == ${x}</code>? <b>${achou}</b>.`);
+      if (achou) { ok = [no, i]; P('p5', `<code>return true</code>: achou ${x}. Em uma árvore 2-3-4 com n chaves isso custa no máximo ⌈lg(n + 1)⌉ níveis.`); tela.push(fmtB(lang, true)); frames = []; vars = {}; foco = null; chaveF = null; P('op', 'O programa escreve o resultado.', { pane: 'm', final: true }); ok = null; return passos; }
+      const prox = folha(E, no) ? null : E.nos[no].filho[i];
+      P('p6', folha(E, no) ? 'O nó é folha: não há para onde descer.' : `Desce para filho[${i}] = ${txtNo(prox)}.`);
+      no = prox; vars.no = txtNo(no); foco = no; chaveF = null;
+    }
+  }
+  /* inserir */
+  const x = op.x;
+  frames = [{ rot: `inserir(${x})`, campos: { x } }];
+  P('i0', `Começa <code>inserir(${x})</code>.`);
+  const ja = existe(E, x);
+  P('i1', `<code>pesquisar(${x})</code> devolve <b>${ja}</b>.` + (ja ? '' : ' A chave é nova.'));
+  if (ja) { P('i2', `<code>return</code>: ${x} já está na árvore e não é inserida de novo.`); frames = []; P('op', 'O método terminou.', { pane: 'm', final: true }); return passos; }
+  if (!E.raiz) {
+    P('i3', '<code>raiz == null</code>? <b>true</b>: árvore vazia.');
+    const r = novoNo(E); E.raiz = r; E.nos[r].chave[0] = x; E.nos[r].n = 1; ok = [r, 0];
+    P('i4', `Cria a raiz com a chave ${x}.`); ok = null; frames = [];
+    P('op', 'O método terminou.', { pane: 'm', final: true }); return passos;
+  }
+  P('i3', '<code>raiz == null</code>? <b>false</b>.');
+  /* dividir(pai, i) passo a passo */
+  const dividir = (pai, i, idCham) => {
+    esp = [['m', 'op'], ['f', idCham]];
+    frames.push({ rot: `dividir(${txtNo(pai)}, ${i})`, campos: { i } });
+    const cheio = E.nos[pai].filho[i];
+    roxo = [cheio]; foco = pai;
+    P('d0', `Começa <code>dividir</code>: o filho[${i}] do nó ${txtNo(pai)} está cheio, com 3 chaves.`);
+    vars.cheio = txtNo(cheio); P('d1', `<code>cheio = pai.filho[${i}]</code> = ${txtNo(cheio)}.`);
+    const dir = novoNo(E); extra = [dir]; vars.dir = '[ ]'; roxo = [cheio, dir];
+    P('d2', '<code>dir = new No234()</code>: um nó novo, ainda solto, para a metade da direita.');
+    const C = E.nos[cheio], D = E.nos[dir], PA = E.nos[pai];
+    D.chave[0] = C.chave[2]; D.n = 1; vars.dir = txtNo(dir);
+    P('d3', `A <b>maior</b> chave do nó cheio, ${C.chave[2]}, vai para <code>dir</code>.`);
+    D.filho[0] = C.filho[2]; D.filho[1] = C.filho[3];
+    P('d4', C.filho[2] ? `Os dois filhos da direita do nó cheio passam a ser filhos de <code>dir</code>.` : 'O nó cheio é folha: <code>dir</code> também fica sem filhos.');
+    for (let j = PA.n; j > i; j--) { PA.chave[j] = PA.chave[j - 1]; PA.filho[j + 1] = PA.filho[j]; }
+    P('d5', PA.n > i ? `As chaves do pai a partir da posição ${i} andam uma posição para a direita, abrindo espaço. O pai tem no máximo 2 chaves, então cabe: é por isso que nós cheios são divididos <b>antes</b> de descer.` : `Não há chaves do pai para deslocar (posição ${i}).`);
+    PA.chave[i] = C.chave[1]; chaveF = [pai, i];
+    P('d6', `A chave do <b>meio</b>, ${C.chave[1]}, <b>sobe</b> para o pai, na posição ${i}.`);
+    PA.filho[i + 1] = dir; PA.n++; extra = [];
+    P('d7', `<code>dir</code> vira o filho[${i + 1}] do pai, logo à direita da chave que subiu.`);
+    C.n = 1; C.filho[2] = null; C.filho[3] = null; vars.cheio = txtNo(cheio);
+    P('d8', `O nó cheio fica só com a menor chave, ${C.chave[0]}: <code>n = 1</code>. As outras posições do vetor guardam valores antigos que não contam mais.`);
+    P('d9', `Fim de <code>dividir</code>: um nó com 3 chaves virou dois nós com 1 chave, e o pai ganhou uma chave.`);
+    frames.pop(); delete vars.cheio; delete vars.dir; roxo = []; chaveF = null; esp = [['m', 'op']];
+  };
+  if (E.nos[E.raiz].n === 3) {
+    foco = E.raiz;
+    P('i5', '<code>raiz.n == 3</code>? <b>true</b>: a raiz está cheia e será dividida antes de descer.',
+      { q: { p: 'A árvore 2-3-4 cresce em altura em que momento?', r: 'Só quando a <b>raiz</b> cheia é dividida: uma raiz nova, com a chave do meio, é criada acima dela. Por isso todas as folhas continuam no mesmo nível. A árvore cresce para cima, e não para baixo como a ABP.' } });
+    const nova = novoNo(E); E.nos[nova].filho[0] = E.raiz; extra = [nova]; vars.nova = '[ ]';
+    P('i6', '<code>nova = new No234()</code>, sem chaves, com a raiz atual como filho[0].');
+    dividir(nova, 0, 'i7'); extra = [nova];
+    E.raiz = nova; extra = []; delete vars.nova; foco = nova;
+    P('i8', `<code>raiz = nova</code>: a árvore ganhou um nível. A nova raiz é ${txtNo(nova)}.`);
+  } else { foco = E.raiz; P('i5', `<code>raiz.n == 3</code>? <b>false</b> (a raiz tem ${E.nos[E.raiz].n} chave${E.nos[E.raiz].n > 1 ? 's' : ''}).`); }
+  let no = E.raiz; vars.no = txtNo(no); foco = no;
+  P('i9', '<code>no = raiz</code>: desce procurando a folha onde x vai entrar.');
+  for (;;) {
+    const fl = folha(E, no);
+    P('ia', `<code>!no.folha()</code>? <b>${!fl}</b>.` + (fl ? ` ${txtNo(no)} é folha: é aqui que ${x} entra.` : ''));
+    if (fl) break;
+    let i = posicao(E, no, x); vars.i = i; chaveF = [no, Math.min(i, E.nos[no].n - 1)];
+    P('ib', `<code>i = posicao(no, ${x}) = ${i}</code>: ${x} deve ir para o filho[${i}].`);
+    chaveF = null;
+    const f = E.nos[no].filho[i], cheio = E.nos[f].n === 3;
+    roxo = cheio ? [f] : [];
+    P('ic', `<code>no.filho[${i}].n == 3</code>? <b>${cheio}</b>: o filho ${txtNo(f)} ${cheio ? 'está cheio e será dividido antes de descer.' : 'tem espaço.'}`);
+    if (cheio) {
+      dividir(no, i, 'id'); foco = no;
+      const maior = x > E.nos[no].chave[i]; chaveF = [no, i];
+      P('ie', `Depois da divisão, a chave ${E.nos[no].chave[i]} subiu para a posição ${i}. <code>${x} > ${E.nos[no].chave[i]}</code>? <b>${maior}</b>.`);
+      chaveF = null;
+      if (maior) { i++; vars.i = i; P('if', `<code>i++</code>: ${x} vai para o novo nó da direita, filho[${i}].`); }
+    }
+    roxo = [];
+    no = E.nos[no].filho[i]; vars.no = txtNo(no); foco = no;
+    P('ig', `Desce: <code>no = no.filho[${i}]</code> = ${txtNo(no)}.`);
+  }
+  const N = E.nos[no];
+  let j = N.n; vars.j = j; P('ih', `<code>j = no.n = ${j}</code>: começa pela posição livre do fim do nó.`);
+  for (;;) {
+    const anda = j > 0 && N.chave[j - 1] > x;
+    if (!anda) { P('ii', j > 0 ? `<code>chave[${j - 1}] > ${x}</code>? <code>${N.chave[j - 1]} > ${x}</code>: <b>false</b>. A posição de ${x} é ${j}.` : `<code>j > 0</code>? <b>false</b>: ${x} vai para a posição 0.`); break; }
+    P('ii', `<code>chave[${j - 1}] > ${x}</code>? <code>${N.chave[j - 1]} > ${x}</code>: <b>true</b>.`);
+    N.chave[j] = N.chave[j - 1]; N.n = N.n; chaveF = [no, j];
+    P('ij', `${N.chave[j]} anda uma posição para a direita.`); chaveF = null; j--; vars.j = j;
+  }
+  N.chave[j] = x; N.n++; ok = [no, j];
+  P('ik', `<code>chave[${j}] = ${x}</code>.`);
+  P('il', `<code>no.n++</code>: a folha agora tem ${N.n} chave${N.n > 1 ? 's' : ''}. A folha nunca estoura, porque todo nó cheio do caminho foi dividido na descida.`);
+  P('im', 'Fim de <code>inserir</code>. Todas as folhas continuam no mesmo nível.');
+  ok = null; frames = []; vars = {}; foco = null;
+  P('op', 'O método terminou.', { pane: 'm', final: true });
+  return passos;
+}
+function roda(lang, ops) { const E = { nos: {}, raiz: null, seq: 0 }, tela = []; let ult = []; for (const o of ops) ult = executaOp(lang, E, o, tela); return { E, passos: ult, tela }; }
+function verifica(R) {
+  const E = R.E; if (!E.raiz) return null; let prof = null, erro = null; const todas = [];
+  const vai = (id, d, lo, hi) => { const N = E.nos[id]; if (N.n < 1 || N.n > 3) erro = 'n'; const c = chaves(E, id); c.forEach((x, q) => { if (x <= lo || x >= hi || (q && c[q - 1] >= x)) erro = 'ordem'; });
+    if (folha(E, id)) { if (prof === null) prof = d; else if (prof !== d) erro = 'nível'; } else for (let k = 0; k <= N.n; k++) { if (!N.filho[k]) erro = 'filho'; else vai(N.filho[k], d + 1, k ? c[k - 1] : lo, k < N.n ? c[k] : hi); } };
+  vai(E.raiz, 0, -Infinity, Infinity); return erro;
+}
+function altura(E) { let h = 0, no = E.raiz; while (no) { h++; no = folha(E, no) ? null : E.nos[no].filho[0]; } return h; }
+
+if (typeof module !== 'undefined') module.exports = { verifica, JAVA, METODOS, codigoClasses, linhaMain, executaOp, roda, mostrarTxt, existe, altura, paraCS, programaArv, processa, traduz, programa };
+
+/* ===================== interface ===================== */
+if (typeof document !== 'undefined') {
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+const KW = /\b(void|int|bool|boolean|char|const|string|String|static|if|else|while|for|return|break|sizeof|true|false|using|namespace|class|public|private|new|null|default|throw|var|delete|free|malloc|this|get|set|foreach|in)\b/g;
+const colore = l => {
+  const m = l.match(/^(.*?)(\/\/.*)$/);
+  const cod = m ? m[1] : l, com = m ? m[2] : '';
+  const partes = esc(cod).split(/(&quot;.*?&quot;|&#39;.&#39;)/);
+  return partes.map((t, q) => q % 2 ? `<span class="st">${t}</span>` : t.replace(KW, '<span class="kw">$1</span>').replace(/\b(\d+)\b/g, '<span class="nu">$1</span>')).join('') + (com ? `<span class="cm">${esc(com)}</span>` : '');
+};
+const guarda = (c, v) => { try { localStorage.setItem(PREFIXO + c, v); } catch (e) { } };
+const le = c => { try { return localStorage.getItem(PREFIXO + c); } catch (e) { return null; } };
+let passos = [], k = 0, timer = null, PAINEIS = {};
+/* PAINEIS: { chave: { el, proc } } — p.pane escolhe o painel da linha atual; p.esp = [[pane, id], ...] */
+function montaPaineis(lista) {
+  PAINEIS = {};
+  for (const [chave, elId, texto] of lista) {
+    const proc = processa(texto);
+    $(elId).innerHTML = proc.linhas.map((l, n) => `<div><span class="n">${n + 1}</span>${colore(l)}</div>`).join('');
+    PAINEIS[chave] = { el: $(elId), proc };
+  }
+}
+function rola(box, d) { if (!d) return; if (d.offsetTop < box.scrollTop || d.offsetTop > box.scrollTop + box.clientHeight - 30) box.scrollTop = d.offsetTop - box.clientHeight / 2; }
+function marcaCodigo(p) {
+  for (const [ch, P] of Object.entries(PAINEIS)) {
+    const at = new Set(ch === (p.pane || 'f') ? (P.proc.ids[p.id] || []) : []);
+    const esp = new Set((p.esp || []).filter(([pn]) => pn === ch).flatMap(([, id]) => P.proc.ids[id] || []));
+    const fs = P.el.children;
+    for (let n = 0; n < fs.length; n++) fs[n].className = at.has(n) ? 'at' : esp.has(n) ? 'esp' : '';
+    const prim = [...at][0]; if (prim != null) rola(P.el, fs[prim]);
+  }
+}
+const manual = () => $('modo').value === 'manual';
+function rotulo() { $('pPlay').textContent = manual() ? '▶ Executar passo' : timer ? '⏸ Pausar' : '▶ Executar'; $('pPlay').disabled = manual() && k >= passos.length - 1; $('vel').disabled = manual(); }
+function mostraComum(p) {
+  marcaCodigo(p);
+  $('nota').innerHTML = textoLang(p.nota); $('nota').className = 'nota' + (p.final ? ' fim' : '') + (p.erro ? ' erro' : '');
+  if (p.q) { $('pare').hidden = false; $('pareQ').innerHTML = textoLang(p.q.p); $('pareR').innerHTML = textoLang(p.q.r); $('pareR').hidden = true; $('pareBtn').hidden = false; }
+  else $('pare').hidden = true;
+  $('barra').max = passos.length - 1; $('barra').value = k;
+  $('contador').textContent = `${k + 1}/${passos.length}`;
+  $('pIni').disabled = $('pAnt').disabled = k === 0;
+  $('pPro').disabled = $('pFim').disabled = k === passos.length - 1;
+  rotulo();
+}
+function mostra() { const p = passos[k]; mostraComum(p); desenha(p); }
+function para() { clearInterval(timer); timer = null; rotulo(); }
+function toca() {
+  if (k >= passos.length - 1) k = 0;
+  timer = setInterval(() => { if (k < passos.length - 1) { k++; mostra(); if (passos[k].q) para(); } else para(); }, +$('vel').value);
+  rotulo();
+}
+function ir(n) { para(); k = Math.max(0, Math.min(passos.length - 1, n)); mostra(); }
+function ligaPlayer() {
+  $('pareBtn').onclick = () => { $('pareR').hidden = false; $('pareBtn').hidden = true; };
+  $('pPlay').onclick = () => { if (manual()) { if (k < passos.length - 1) { k++; mostra(); } } else timer ? para() : toca(); };
+  $('pAnt').onclick = () => ir(k - 1); $('pPro').onclick = () => ir(k + 1);
+  $('pIni').onclick = () => ir(0); $('pFim').onclick = () => ir(passos.length - 1);
+  $('barra').oninput = ev => ir(+ev.target.value);
+  $('vel').onchange = () => { if (timer) { para(); toca(); } };
+  $('modo').onchange = () => { para(); guarda('Modo', $('modo').value); };
+  { const mm = le('Modo'); if (mm === 'manual' || mm === 'auto') $('modo').value = mm; }
+  document.addEventListener('keydown', ev => {
+    const t = (ev.target.tagName || '').toLowerCase();
+    if (t === 'input' || t === 'select' || t === 'textarea') return;
+    if (ev.key === 'ArrowRight') { ev.preventDefault(); ir(k + 1); }
+    else if (ev.key === 'ArrowLeft') { ev.preventDefault(); ir(k - 1); }
+  });
+  const rede = () => passos.length && desenha(passos[k]);
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', rede);
+  new MutationObserver(rede).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+  let lw = -1;
+  new ResizeObserver(en => { const w = Math.round(en[0].contentRect.width); if (w === lw) return; lw = w; requestAnimationFrame(rede); }).observe(document.querySelector('.palco'));
+}
+const cor = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+function segLang(lista, atual, aoTrocar) {
+  $('langs').innerHTML = lista.map(l => `<button type="button" data-l="${l}">${LANGS[l].nome}</button>`).join('');
+  const marca = l => document.querySelectorAll('#langs button').forEach(b => b.setAttribute('aria-pressed', b.dataset.l === l));
+  marca(atual);
+  document.querySelectorAll('#langs button').forEach(b => b.onclick = () => { marca(b.dataset.l); aoTrocar(b.dataset.l); });
+}
+/* desenha um vetor como caixas: v, opções { fora:Set, foco:Set, ok:Set, roxo:Set, ptr:{nome:idx}, rot } */
+function htmlVetor(v, o = {}) {
+  const ptr = q => Object.entries(o.ptr || {}).filter(([, x]) => x === q).map(([nm]) => `<span class="${/^(esq|dir|frente|tras|n)$/.test(nm) ? 'e' : ''}">▲${esc(nm)}</span>`).join('');
+  return `<div class="vrow${v.length > 11 ? ' mini' : ''}" role="img" aria-label="${esc(o.rot || 'vetor')}">` + v.map((x, q) => {
+    const cl = ['vc']; if (o.fora && o.fora.has(q)) cl.push('fora'); if (o.foco && o.foco.has(q)) cl.push('foco'); if (o.ok && o.ok.has(q)) cl.push('ok'); if (o.roxo && o.roxo.has(q)) cl.push('roxo'); if (o.vazio && o.vazio.has(q)) cl.push('vz');
+    return `<div class="${cl.join(' ')}"><span class="ix">${q}</span><span class="bx">${x === null || x === undefined ? '' : esc(x)}</span><span class="pt">${ptr(q)}</span></div>`;
+  }).join('') + '</div>';
+}
+/* pilha de registros de ativação: frames [{ rot, campos:{nome:valor}, top, sub }] */
+function htmlPilha(frames) {
+  return frames.map((f, q) => `<div class="fr${q === frames.length - 1 ? ' top' : ''}${f.main ? ' main' : ''}"><span class="nm">${esc(f.rot)}${f.sub ? `<small>${f.sub}</small>` : ''}</span>` +
+    Object.entries(f.campos || {}).map(([n, v]) => `<span class="c${v && v.cl ? ' ' + v.cl : ''}"><i>${esc(n)} </i>${v === null || v === undefined ? '–' : esc(v && typeof v === 'object' ? v.v : v)}</span>`).join('') + '</div>').join('');
+}
+/* árvore genérica: nos [{ rot, seg, pai, estado: atual|ativa|feita|normal|foco|ok }] */
+function desenhaArvoreGen(svg, nos, opt = {}) {
+  if (!nos.length) { svg.setAttribute('viewBox', '0 0 300 40'); svg.style.width = '300px'; svg.innerHTML = `<text x="150" y="24" text-anchor="middle" font-size="13" fill="currentColor" opacity=".6">${opt.vazio || 'ainda sem chamadas'}</text>`; return; }
+  const filhos = nos.map(() => []);
+  nos.forEach((c, q) => { if (c.pai != null) filhos[c.pai].push(q); });
+  const NW = Math.max(opt.min || 54, ...nos.map(c => Math.max(String(c.rot).length, String(c.seg || '').length) * 7.4 + 14)), NH = c => c.seg ? 34 : 24, GX = NW + 8, GY = opt.gy || 48;
+  let folha = 0; const pos = [];
+  const lay = (q, d) => { const fs = filhos[q]; if (!fs.length) pos[q] = { x: folha++ * GX, y: d * GY }; else { fs.forEach(f => lay(f, d + 1)); pos[q] = { x: (pos[fs[0]].x + pos[fs.at(-1)].x) / 2, y: d * GY }; } };
+  nos.forEach((c, q) => { if (c.pai == null) lay(q, 0); });
+  const W = Math.max(...pos.map(o => o.x)) + NW + 10, H = Math.max(...pos.map(o => o.y)) + 44;
+  let s = '';
+  nos.forEach((c, q) => { if (c.pai != null) s += `<line x1="${pos[c.pai].x + NW / 2 + 5}" y1="${pos[c.pai].y + NH(nos[c.pai]) + 5}" x2="${pos[q].x + NW / 2 + 5}" y2="${pos[q].y + 5}" stroke="${cor('--noborda')}" stroke-width="1.4"/>`; });
+  nos.forEach((c, q) => {
+    const st = { atual: [cor('--lar'), cor('--lar'), '#fff'], ativa: [cor('--larcl'), cor('--lar'), cor('--ink')], feita: [cor('--verdecl'), cor('--verde'), cor('--verdeink')], normal: [cor('--no'), cor('--noborda'), cor('--ink')] }[c.estado || 'normal'];
+    const x = pos[q].x + 5, y = pos[q].y + 5, h = NH(c);
+    s += `<rect x="${x}" y="${y}" width="${NW}" height="${h}" rx="6" fill="${st[0]}" stroke="${st[1]}" stroke-width="1.8"/>` +
+      `<text x="${x + NW / 2}" y="${y + (c.seg ? 14 : 16)}" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="12" font-weight="700" fill="${st[2]}">${esc(c.rot)}</text>` +
+      (c.seg ? `<text x="${x + NW / 2}" y="${y + 28}" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="11" fill="${st[2]}">${esc(c.seg)}</text>` : '');
+  });
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  const cw = svg.parentNode.clientWidth - 4;
+  let e2 = Math.min(1.1, cw / W); if (e2 < .62) e2 = .62;
+  svg.style.width = Math.round(W * e2) + 'px';
+  svg.innerHTML = s;
+}
+
+
+const PREFIXO = 'a234';
+const METODOS_CS = METODOS;
+const DICA = 'Valores inteiros de 0 a 999. A árvore aceita cada chave uma vez só.';
+const BOTOES = [['inserir', 'Inserir'], ['pesquisar', 'Pesquisar'], ['mostrar', 'Mostrar']];
+const EXEMPLOS = [['10, 20, 30, 40, 50, 60, 70 (crescente)', [10, 20, 30, 40, 50, 60, 70]], ['Exemplo misto', [50, 20, 80, 10, 30, 60, 90, 40, 70, 25]], ['1 a 15 em ordem', Array.from({ length: 15 }, (_, q) => q + 1)], ['Começar vazia', []]];
+function leValor() { return lerInt($('inX').value, 0, 999, 'O valor'); }
+/* desenho de uma floresta de nós 2-3-4: E.nos, raízes */
+function desenha234(svg, E, raizes, o = {}) {
+  const KW = 34, H = 34, GY = 74, GX = 16;
+  const larg = id => Math.max(1, E.nos[id].n) * KW + 8;
+  const filhos = id => E.nos[id].filho.filter(Boolean);
+  const pos = {}; let x0 = 10;
+  const lay = (id, d) => {
+    const fs = filhos(id);
+    if (!fs.length) { pos[id] = { x: x0, y: d * GY + 10 }; x0 += larg(id) + GX; return; }
+    fs.forEach(f => lay(f, d + 1));
+    const a = pos[fs[0]], b = pos[fs.at(-1)];
+    pos[id] = { x: (a.x + b.x + larg(fs.at(-1))) / 2 - larg(id) / 2, y: d * GY + 10 };
+  };
+  for (const r of raizes) { if (r && !pos[r]) { lay(r, 0); x0 += 24; } }
+  { const mx = Math.min(10, ...Object.values(pos).map(p => p.x)); for (const p of Object.values(pos)) p.x += 10 - mx; }
+  const W = Math.max(260, ...Object.entries(pos).map(([id, p]) => p.x + larg(id))) + 10, Ht = Math.max(60, ...Object.values(pos).map(p => p.y)) + H + 14;
+  let s = '';
+  for (const [id, p] of Object.entries(pos)) {
+    E.nos[id].filho.forEach((f, k) => { if (f && pos[f]) { const fx = pos[f].x + larg(f) / 2; s += `<line x1="${p.x + 4 + Math.min(k, E.nos[id].n) * KW}" y1="${p.y + H}" x2="${fx}" y2="${pos[f].y}" stroke="${cor('--noborda')}" stroke-width="1.6"/>`; } });
+  }
+  for (const [id, p] of Object.entries(pos)) {
+    const N = E.nos[id], w = larg(id), foco = o.foco === id, rx = (o.roxo || []).includes(id), solto = (o.extra || []).includes(id);
+    const [fi, st] = rx ? [cor('--roxocl'), cor('--roxo')] : foco ? [cor('--larcl'), cor('--lar')] : [cor('--no'), cor('--noborda')];
+    s += `<rect x="${p.x}" y="${p.y}" width="${w}" height="${H}" rx="7" fill="${fi}" stroke="${st}" stroke-width="${foco || rx ? 3 : 2}" ${solto ? 'stroke-dasharray="5 4"' : ''}/>`;
+    if (!N.n) s += `<text x="${p.x + w / 2}" y="${p.y + 22}" text-anchor="middle" font-family="Source Sans 3,sans-serif" font-size="11" fill="${cor('--mute')}">vazio</text>`;
+    for (let k = 0; k < N.n; k++) {
+      const cx = p.x + 4 + k * KW + KW / 2, dest = o.chaveF && o.chaveF[0] === id && o.chaveF[1] === k, okk = o.ok && o.ok[0] === id && o.ok[1] === k;
+      if (dest || okk) s += `<rect x="${p.x + 5 + k * KW}" y="${p.y + 4}" width="${KW - 2}" height="${H - 8}" rx="5" fill="${okk ? cor('--verdecl') : cor('--larcl')}" stroke="${okk ? cor('--verde') : cor('--lar')}" stroke-width="2"/>`;
+      if (k > 0) s += `<line x1="${p.x + 4 + k * KW}" y1="${p.y + 6}" x2="${p.x + 4 + k * KW}" y2="${p.y + H - 6}" stroke="${cor('--noborda')}" stroke-width="1" opacity=".5"/>`;
+      s += `<text x="${cx}" y="${p.y + 22}" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="14" font-weight="700" fill="${cor('--ink')}">${N.chave[k]}</text>`;
+    }
+    if (solto) s += `<text x="${p.x + w / 2}" y="${p.y + H + 13}" text-anchor="middle" font-family="Source Sans 3,sans-serif" font-size="11" fill="${cor('--roxo')}">ainda solto</text>`;
+  }
+  if (!Object.keys(pos).length) s = `<text x="20" y="34" font-family="Source Sans 3,sans-serif" font-size="13" fill="${cor('--mute')}">árvore vazia (raiz = null)</text>`;
+  svg.setAttribute('viewBox', `0 0 ${W} ${Ht}`);
+  const cw = svg.parentNode.clientWidth - 4; svg.style.width = (W > cw ? Math.max(W * .7, cw) : W) + 'px';
+  svg.innerHTML = s;
+}
+function desenha(p) {
+  desenha234($('arv'), p.E, [p.E.raiz, ...p.extra], p);
+  $('titArv').textContent = `Árvore 2-3-4 · altura ${altura(p.E)}`;
+  const fr = [{ rot: lang === 'cs' ? 'Main' : 'main', main: true, campos: { a: '→ árvore' } }, ...p.frames.map((f, q) => ({ rot: f.rot, campos: q === p.frames.length - 1 ? { ...f.campos, ...p.vars } : f.campos }))];
+  $('pilha').innerHTML = htmlPilha(fr);
+  $('tela').textContent = p.tela.join('\n');
+}
+
+let lang = le('Lang') === 'cs' ? 'cs' : 'java', ops = [];
+const textoLang = s => lang === 'cs' ? METODOS_CS.reduce((t, f) => t.replace(new RegExp('\\b' + f + '\\(', 'g'), cap(f) + '('), s) : s;
+function codigoMain() { return ops.map((o, q) => linhaMain(lang, o) + (q === ops.length - 1 ? '⟨op⟩' : '')).join('\n'); }
+function carrega() {
+  para();
+  const r = roda(lang, ops); passos = r.passos; k = 0;
+  montaPaineis([['m', 'codM', codigoMain()], ['f', 'codF', codigoClasses(lang)]]);
+  $('arq').textContent = lang === 'cs' ? 'Program.cs' : 'Main.java';
+  $('opAtual').textContent = linhaMain(lang, ops.at(-1));
+  $('codM').scrollTop = $('codM').scrollHeight;
+  mostra();
+}
+function erroEnt(t) { $('dicaEnt').textContent = t; $('dicaEnt').className = 'dica erro'; }
+function operacao(nome, valor) {
+  if (valor === undefined) {
+    const r = leValor(); if (r.erro) { erroEnt(r.erro); return; } valor = r.v;
+  }
+  $('dicaEnt').className = 'dica'; $('dicaEnt').textContent = DICA;
+  if (ops.length > 60) { erroEnt('Muitas operações: reinicie para recomeçar.'); return; }
+  ops.push({ nome, x: valor }); $('exemplo').value = ''; carrega(); if (!manual()) toca();
+}
+function reinicia(lista) { ops = [{ nome: 'new' }, ...(lista || []).map(x => ({ nome: 'inserir', x }))]; carrega(); }
+$('botoes').innerHTML = BOTOES.map(([n, r]) => `<button type="button" data-op="${n}">${r}</button>`).join('');
+document.querySelectorAll('#botoes button').forEach(b => b.onclick = () => operacao(b.dataset.op));
+$('inX').addEventListener('keydown', ev => { if (ev.key === 'Enter') { ev.preventDefault(); operacao(BOTOES[0][0]); } });
+$('exemplo').innerHTML = '<option value="">escolha…</option>' + EXEMPLOS.map((e, q) => `<option value="${q}">${esc(e[0])}</option>`).join('');
+$('exemplo').onchange = () => { const q = $('exemplo').value; if (q === '') return; reinicia(EXEMPLOS[+q][1]); $('exemplo').value = q; };
+$('bNovo').onclick = () => { reinicia([]); $('exemplo').value = ''; };
+segLang(['java', 'cs'], lang, l => { lang = l; guarda('Lang', l); carrega(); });
+ligaPlayer();
+$('dicaEnt').textContent = DICA;
+$('exemplo').value = '0'; reinicia(EXEMPLOS[0][1]); $('exemplo').value = '0';
+
+}
+</script>
+</body>
+</html>
