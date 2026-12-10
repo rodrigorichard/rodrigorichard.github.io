@@ -119,6 +119,13 @@ header{position:relative}
       <button class="pri" id="bRem">Remover</button>
     </div>
     <div class="grp">
+      <label class="lb" for="metRem">Remoção de nó com dois filhos</label>
+      <select id="metRem" aria-label="Método de remoção de nó com dois filhos">
+        <option value="ant">antecessor: maior da subárvore esquerda</option>
+        <option value="suc">sucessor: menor da subárvore direita</option>
+      </select>
+    </div>
+    <div class="grp">
       <button id="bPre" title="V E D">Pré-ordem</button>
       <button id="bCen" title="E V D">Em-ordem</button>
       <button id="bPos" title="E D V">Pós-ordem</button>
@@ -172,7 +179,7 @@ header{position:relative}
     <span><b style="background:var(--verde);border-color:var(--verde)"></b>encontrado</span>
     <span><b style="background:var(--verdecl);border-color:var(--verde)"></b>visitado</span>
     <span><b style="background:var(--vermcl);border-color:var(--verm)"></b>a remover</span>
-    <span><b style="background:var(--roxocl);border-color:var(--roxo)"></b>procura do antecessor (j)</span>
+    <span><b style="background:var(--roxocl);border-color:var(--roxo)"></b>procura do <span id="legMet">antecessor</span> (j)</span>
     <span><b style="background:var(--verdecl);border-color:var(--verde);border-radius:4px"></b>quem recebe o retorno</span>
     <span>nas mensagens, <code>n(5)</code> = referência para o nó que guarda 5</span>
   </div>
@@ -319,6 +326,31 @@ private No? MaiorEsq(No i, No j)
     return j.Esq;
 }`
 };
+SNIP.remS = SNIP.rem
+  .replace('i.Esq = MaiorEsq(i, i.Esq);       // caso 3: dois filhos', 'i.Dir = MenorDir(i, i.Dir);       // caso 3: dois filhos')
+  .replace(`// Procura o maior elemento da subárvore j (o antecessor de i),
+// copia-o para i e remove o nó onde ele estava
+private No? MaiorEsq(No i, No j)
+{
+    if (j.Dir != null)
+    {
+        j.Dir = MaiorEsq(i, j.Dir);
+        return j;
+    }
+    i.Elemento = j.Elemento;
+    return j.Esq;
+}`, `// Procura o menor elemento da subárvore j (o sucessor de i),
+// copia-o para i e remove o nó onde ele estava
+private No? MenorDir(No i, No j)
+{
+    if (j.Esq != null)
+    {
+        j.Esq = MenorDir(i, j.Esq);
+        return j;
+    }
+    i.Elemento = j.Elemento;
+    return j.Dir;
+}`);
 const LINES = {};
 for (const k in SNIP) LINES[k] = SNIP[k].split('\n');
 // índice da linha que contém o texto (a partir de 'depois')
@@ -340,14 +372,15 @@ class Modelo {
       if (x < n.v) n.e = ins(n.e); else if (x > n.v) n.d = ins(n.d); else throw new Error(`Elemento ${x} já existe.`); return i; };
     this.raiz = ins(this.raiz);
   }
-  remover(x) {
-    const maior = (i, j) => { const nj = this.nos.get(j); if (nj.d != null) { nj.d = maior(i, nj.d); return j; }
-      this.nos.get(i).v = nj.v; this.nos.delete(j); return nj.e; };
+  remover(x, met = 'ant') {
+    const [seg, fica] = met === 'suc' ? ['e', 'd'] : ['d', 'e'];   // antecessor: segue à direita; sucessor: à esquerda
+    const maior = (i, j) => { const nj = this.nos.get(j); if (nj[seg] != null) { nj[seg] = maior(i, nj[seg]); return j; }
+      this.nos.get(i).v = nj.v; this.nos.delete(j); return nj[fica]; };
     const rem = i => { if (i == null) throw new Error(`Elemento ${x} não encontrado.`); const n = this.nos.get(i);
       if (x < n.v) n.e = rem(n.e); else if (x > n.v) n.d = rem(n.d);
       else if (n.d == null) { this.nos.delete(i); return n.e; }
       else if (n.e == null) { this.nos.delete(i); return n.d; }
-      else n.e = maior(i, n.e); return i; };
+      else if (met === 'suc') n.d = maior(i, n.d); else n.e = maior(i, n.e); return i; };
     this.raiz = rem(this.raiz);
   }
   ordem(tipo) {
@@ -535,36 +568,41 @@ function traceExtremo(m, tipo) {
   return t.passos;
 }
 
-function traceRemover(m, x) {
+function traceRemover(m, x, met = 'ant') {
   _M = m;
-  const t = new Trace(m, 'rem');
+  // antecessor (MaiorEsq): desce à direita da subárvore esquerda; sucessor (MenorDir): à esquerda da direita
+  const P = met === 'suc'
+    ? { cod: 'remS', F: 'MenorDir', seg: 'e', fica: 'd', Seg: 'Esq', Fica: 'Dir', lado: 'D', ladoSeg: 'E', nome: 'sucessor', desce: 'esquerda' }
+    : { cod: 'rem', F: 'MaiorEsq', seg: 'd', fica: 'e', Seg: 'Dir', Fica: 'Esq', lado: 'E', ladoSeg: 'D', nome: 'antecessor', desce: 'direita' };
+  const Lado = P.lado === 'E' ? 'Esq' : 'Dir', lk = P.lado === 'E' ? 'e' : 'd';
+  const t = new Trace(m, P.cod);
   t.pilha = [{ nome: 'Remover(int x)', vars: [['x', x]] }];
   t.passo('_raiz = Remover(x, _raiz);', `Chamada ${c(`Remover(${x})`)}`);
   t.raizTxt = t.ref(m.raiz);
   let erro = false;
   const maior = (i, j, dest) => {
-    t.pilha.push({ nome: 'MaiorEsq(i, j)', vars: [['i', t.ref(i), i], ['j', t.ref(j), j]] });
+    t.pilha.push({ nome: `${P.F}(i, j)`, vars: [['i', t.ref(i), i], ['j', t.ref(j), j]] });
     t.marca[j] = 'roxo'; t.aresta[j] = 'cam';
-    t.passo('private No? MaiorEsq', `Procura o antecessor a partir de ${c('j = ' + t.ref(j))}`, { i: { no: i }, j: { no: j } });
+    t.passo(`private No? ${P.F}`, `Procura o ${P.nome} a partir de ${c('j = ' + t.ref(j))}`, { i: { no: i }, j: { no: j } });
     const nj = m.nos.get(j);
-    t.passo('if (j.Dir != null)', `${c('j.Dir != null')}? ${b(nj.d != null ? 'true' : 'false')}`, { i: { no: i }, j: { no: j } });
-    if (nj.d != null) {
-      t.pilha.at(-1).aguarda = 'j.Dir';
-      t.passo('j.Dir = MaiorEsq(i, j.Dir);', `Desce à direita: ${c('MaiorEsq(i, j.Dir)')}; o resultado será guardado em ${c('j.Dir')}`, { i: { no: i }, j: { no: j } });
-      const r = maior(i, nj.d, { no: j, lado: 'D' });
-      const saiu = nj.d; nj.d = r; m.nos.delete(saiu === r ? -1 : saiu); t.solto.delete(saiu);
-      t.passo('j.Dir = MaiorEsq(i, j.Dir);', `De volta: ${c('j.Dir = ' + t.ref(r))}${saiu !== r ? ': o nó original do antecessor ' + b('sai da árvore') : ' (não muda nada)'}`, { i: { no: i }, j: { no: j } }, { atrib: { no: j, lado: 'D' } });
+    t.passo(`if (j.${P.Seg} != null)`, `${c(`j.${P.Seg} != null`)}? ${b(nj[P.seg] != null ? 'true' : 'false')}`, { i: { no: i }, j: { no: j } });
+    if (nj[P.seg] != null) {
+      t.pilha.at(-1).aguarda = `j.${P.Seg}`;
+      t.passo(`j.${P.Seg} = ${P.F}(i, j.${P.Seg});`, `Desce à ${P.desce}: ${c(`${P.F}(i, j.${P.Seg})`)}; o resultado será guardado em ${c(`j.${P.Seg}`)}`, { i: { no: i }, j: { no: j } });
+      const r = maior(i, nj[P.seg], { no: j, lado: P.ladoSeg });
+      const saiu = nj[P.seg]; nj[P.seg] = r; m.nos.delete(saiu === r ? -1 : saiu); t.solto.delete(saiu);
+      t.passo(`j.${P.Seg} = ${P.F}(i, j.${P.Seg});`, `De volta: ${c(`j.${P.Seg} = ` + t.ref(r))}${saiu !== r ? `: o nó original do ${P.nome} ` + b('sai da árvore') : ' (não muda nada)'}`, { i: { no: i }, j: { no: j } }, { atrib: { no: j, lado: P.ladoSeg } });
       t.pilha.at(-1).aguarda = undefined;
       t.passo('return j;', `${c('return j')}: devolve ${c(t.ref(j))}, que será guardado em ${c(destTxt(dest))}`, { i: { no: i }, j: { no: j } }, { ret: { de: j, para: dest } });
       t.pilha.pop(); return j;
     }
-    t.passo('i.Elemento = j.Elemento;', `${c('j.Dir')} é ${c('null')}: ${c('j')} é o ${b('antecessor')} (${nj.v})`, { i: { no: i }, j: { no: j } });
+    t.passo('i.Elemento = j.Elemento;', `${c(`j.${P.Seg}`)} é ${c('null')}: ${c('j')} é o ${b(P.nome)} (${nj.v})`, { i: { no: i }, j: { no: j } });
     m.nos.get(i).v = nj.v;
     t.marca[i] = 'achou'; t.marca[j] = 'erro'; t.solto.add(j);
     t.pilha[t.pilha.length - 1].vars = [['i', t.ref(i), i], ['j', t.ref(j), j]];
     t.passo('i.Elemento = j.Elemento;', `O nó ${c('i')} passa a guardar ${nj.v}. Falta tirar o nó original do ${nj.v}`, { i: { no: i }, j: { no: j } });
-    t.passo('return j.Esq;', `${c('return j.Esq')}: devolve ${c(t.ref(nj.e))}, que será guardado em ${c(destTxt(dest))} no lugar de ${c('j')}`, { i: { no: i }, j: { no: j } }, { ret: { de: nj.e, para: dest } });
-    t.pilha.pop(); return nj.e;
+    t.passo(`return j.${P.Fica};`, `${c(`return j.${P.Fica}`)}: devolve ${c(t.ref(nj[P.fica]))}, que será guardado em ${c(destTxt(dest))} no lugar de ${c('j')}`, { i: { no: i }, j: { no: j } }, { ret: { de: nj[P.fica], para: dest } });
+    t.pilha.pop(); return nj[P.fica];
   };
   const rec = (i, pai, lado) => {
     const dest = pai == null ? { raiz: true } : { no: pai, lado };
@@ -613,12 +651,13 @@ function traceRemover(m, x) {
         t.pilha.pop(); return n.d;
       }
       t.passo('else if (i.Esq == null)', `${c('i.Esq == null')}? ${b('false')}: o nó tem ${b('dois filhos')} (caso 3)`, { i: a });
-      t.pilha.at(-1).aguarda = 'i.Esq';
-      t.passo('i.Esq = MaiorEsq(i, i.Esq);', `Chama ${c('MaiorEsq(i, i.Esq)')}; o resultado será guardado em ${c('i.Esq')}`, { i: a });
-      const antigo = n.e; const r = maior(i, n.e, { no: i, lado: 'E' });
-      n.e = r; if (antigo !== r) { m.nos.delete(antigo); t.solto.delete(antigo); }
+      const lin3 = `i.${Lado} = ${P.F}(i, i.${Lado});`;
+      t.pilha.at(-1).aguarda = `i.${Lado}`;
+      t.passo(lin3, `Chama ${c(`${P.F}(i, i.${Lado})`)}: procura o ${b(P.nome)} de ${v}; o resultado será guardado em ${c(`i.${Lado}`)}`, { i: a });
+      const antigo = n[lk]; const r = maior(i, n[lk], { no: i, lado: P.lado });
+      n[lk] = r; if (antigo !== r) { m.nos.delete(antigo); t.solto.delete(antigo); }
       for (const k in t.marca) if (t.marca[k] === 'roxo') delete t.marca[k];
-      t.passo('i.Esq = MaiorEsq(i, i.Esq);', `De volta: ${c('i.Esq = ' + t.ref(r))}`, { i: a }, { atrib: { no: i, lado: 'E' } });
+      t.passo(lin3, `De volta: ${c(`i.${Lado} = ` + t.ref(r))}`, { i: a }, { atrib: { no: i, lado: P.lado } });
       t.pilha.at(-1).aguarda = undefined;
     }
     t.passo('return i;', `${c('return i')}: devolve ${c(t.ref(i))}, que será guardado em ${c(destTxt(dest))}`, { i: a }, { ret: { de: i, para: dest } });
@@ -627,7 +666,7 @@ function traceRemover(m, x) {
   t.pilha[0].aguarda = '_raiz';
   const antigoR = m.raiz;
   const r = rec(m.raiz, null, null);
-  if (erro) { t.pilha = []; t.raizTxt = null; t.marca = {}; t.aresta = {}; t.passo(LINES.rem.length - 1, `A exceção chega a quem chamou ${c(`Remover(${x})`)}. A árvore não mudou.`, {}, { erro: true }); return t.passos; }
+  if (erro) { t.pilha = []; t.raizTxt = null; t.marca = {}; t.aresta = {}; t.passo(LINES[P.cod].length - 1, `A exceção chega a quem chamou ${c(`Remover(${x})`)}. A árvore não mudou.`, {}, { erro: true }); return t.passos; }
   m.raiz = r; if (antigoR !== r && antigoR != null) { m.nos.delete(antigoR); t.solto.delete(antigoR); }
   t.raizTxt = null;
   t.pilha = [{ nome: 'Remover(int x)', vars: [['x', x]] }];
@@ -637,9 +676,19 @@ function traceRemover(m, x) {
   return t.passos;
 }
 
-if (typeof module !== 'undefined') module.exports = { Modelo, traceInserir, tracePesquisar, traceCaminhar, traceExtremo, traceRemover, LINES, SNIP };
+if (typeof module !== 'undefined') module.exports = { Modelo, traceInserir, tracePesquisar, traceCaminhar, traceExtremo, traceRemover, LINES, SNIP, fonte: met => fonte(met) };
 
-const FONTE = "// =====================================================================\n//  Árvore Binária de Pesquisa (ABP)\n//  Algoritmos e Estruturas de Dados — PUC Minas\n//  Prof. Rodrigo Richard Gomes\n//\n//  Convenções: atributos privados em _camelCase, dados públicos como\n//  propriedades. Não são admitidos elementos repetidos. Na remoção de um\n//  nó com dois filhos, usa-se o antecessor (maior da subárvore esquerda).\n// =====================================================================\nusing System;\n\nnamespace AED\n{\n    public class No\n    {\n        public int Elemento { get; set; }\n        public No? Esq { get; set; }    // filho esquerdo (null se não existir)\n        public No? Dir { get; set; }    // filho direito  (null se não existir)\n\n        public No(int elemento)\n        {\n            Elemento = elemento;\n            Esq = null;\n            Dir = null;\n        }\n    }\n\n    public class ArvoreBinaria\n    {\n        private No? _raiz;      // árvore vazia: _raiz == null\n\n        public ArvoreBinaria()\n        {\n            _raiz = null;\n        }\n\n        // ------------------------------------------------------- inserção\n        public void Inserir(int x)\n        {\n            _raiz = Inserir(x, _raiz);\n        }\n\n        // Insere x na subárvore cuja raiz é i e devolve a raiz dessa subárvore\n        private No Inserir(int x, No? i)\n        {\n            if (i == null)\n                return new No(x);\n            if (x < i.Elemento)\n                i.Esq = Inserir(x, i.Esq);\n            else if (x > i.Elemento)\n                i.Dir = Inserir(x, i.Dir);\n            else\n                throw new InvalidOperationException($\"Elemento {x} já existe.\");\n            return i;\n        }\n\n        // ------------------------------------------------------- pesquisa\n        public bool Pesquisar(int x)\n        {\n            return Pesquisar(x, _raiz);\n        }\n\n        private bool Pesquisar(int x, No? i)\n        {\n            if (i == null)\n                return false;\n            if (x == i.Elemento)\n                return true;\n            if (x < i.Elemento)\n                return Pesquisar(x, i.Esq);\n            return Pesquisar(x, i.Dir);\n        }\n\n        // ------------------------------------------------------- caminhamentos\n        public void CaminharPre()\n        {\n            CaminharPre(_raiz);\n            Console.WriteLine();\n        }\n\n        private void CaminharPre(No? i)\n        {\n            if (i != null)\n            {\n                Console.Write(i.Elemento + \" \");   // V\n                CaminharPre(i.Esq);                 // E\n                CaminharPre(i.Dir);                 // D\n            }\n        }\n\n        public void CaminharCentral()\n        {\n            CaminharCentral(_raiz);\n            Console.WriteLine();\n        }\n\n        private void CaminharCentral(No? i)\n        {\n            if (i != null)\n            {\n                CaminharCentral(i.Esq);             // E\n                Console.Write(i.Elemento + \" \");   // V\n                CaminharCentral(i.Dir);             // D\n            }\n        }\n\n        public void CaminharPos()\n        {\n            CaminharPos(_raiz);\n            Console.WriteLine();\n        }\n\n        private void CaminharPos(No? i)\n        {\n            if (i != null)\n            {\n                CaminharPos(i.Esq);                 // E\n                CaminharPos(i.Dir);                 // D\n                Console.Write(i.Elemento + \" \");   // V\n            }\n        }\n\n        // ------------------------------------------------------- menor e maior\n        public int Minimo()\n        {\n            if (_raiz == null)\n                throw new InvalidOperationException(\"Árvore vazia.\");\n            No i = _raiz;\n            while (i.Esq != null)\n                i = i.Esq;\n            return i.Elemento;\n        }\n\n        public int Maximo()\n        {\n            if (_raiz == null)\n                throw new InvalidOperationException(\"Árvore vazia.\");\n            No i = _raiz;\n            while (i.Dir != null)\n                i = i.Dir;\n            return i.Elemento;\n        }\n\n        // ------------------------------------------------------- remoção\n        public void Remover(int x)\n        {\n            _raiz = Remover(x, _raiz);\n        }\n\n        // Remove x da subárvore cuja raiz é i e devolve a (nova) raiz dessa subárvore\n        private No? Remover(int x, No? i)\n        {\n            if (i == null)\n                throw new InvalidOperationException($\"Elemento {x} não encontrado.\");\n            if (x < i.Elemento)\n                i.Esq = Remover(x, i.Esq);\n            else if (x > i.Elemento)\n                i.Dir = Remover(x, i.Dir);\n            else if (i.Dir == null)\n                i = i.Esq;                        // casos 1 e 2: sem filho direito\n            else if (i.Esq == null)\n                i = i.Dir;                        // caso 2: só filho direito\n            else\n                i.Esq = MaiorEsq(i, i.Esq);       // caso 3: dois filhos\n            return i;\n        }\n\n        // Procura o maior elemento da subárvore j (o antecessor de i),\n        // copia-o para i e remove o nó onde ele estava\n        private No? MaiorEsq(No i, No j)\n        {\n            if (j.Dir != null)\n            {\n                j.Dir = MaiorEsq(i, j.Dir);\n                return j;\n            }\n            i.Elemento = j.Elemento;\n            return j.Esq;\n        }\n\n        // ------------------------------------------------------- utilitários\n        public int Altura()\n        {\n            return Altura(_raiz);\n        }\n\n        private int Altura(No? i)\n        {\n            if (i == null)\n                return -1;\n            return 1 + Math.Max(Altura(i.Esq), Altura(i.Dir));\n        }\n\n        public int ContarNos()\n        {\n            return ContarNos(_raiz);\n        }\n\n        private int ContarNos(No? i)\n        {\n            if (i == null)\n                return 0;\n            return 1 + ContarNos(i.Esq) + ContarNos(i.Dir);\n        }\n    }\n}\n";
+const FONTE_ANT = "// =====================================================================\n//  Árvore Binária de Pesquisa (ABP)\n//  Algoritmos e Estruturas de Dados — PUC Minas\n//  Prof. Rodrigo Richard Gomes\n//\n//  Convenções: atributos privados em _camelCase, dados públicos como\n//  propriedades. Não são admitidos elementos repetidos. Na remoção de um\n//  nó com dois filhos, usa-se o antecessor (maior da subárvore esquerda).\n// =====================================================================\nusing System;\n\nnamespace AED\n{\n    public class No\n    {\n        public int Elemento { get; set; }\n        public No? Esq { get; set; }    // filho esquerdo (null se não existir)\n        public No? Dir { get; set; }    // filho direito  (null se não existir)\n\n        public No(int elemento)\n        {\n            Elemento = elemento;\n            Esq = null;\n            Dir = null;\n        }\n    }\n\n    public class ArvoreBinaria\n    {\n        private No? _raiz;      // árvore vazia: _raiz == null\n\n        public ArvoreBinaria()\n        {\n            _raiz = null;\n        }\n\n        // ------------------------------------------------------- inserção\n        public void Inserir(int x)\n        {\n            _raiz = Inserir(x, _raiz);\n        }\n\n        // Insere x na subárvore cuja raiz é i e devolve a raiz dessa subárvore\n        private No Inserir(int x, No? i)\n        {\n            if (i == null)\n                return new No(x);\n            if (x < i.Elemento)\n                i.Esq = Inserir(x, i.Esq);\n            else if (x > i.Elemento)\n                i.Dir = Inserir(x, i.Dir);\n            else\n                throw new InvalidOperationException($\"Elemento {x} já existe.\");\n            return i;\n        }\n\n        // ------------------------------------------------------- pesquisa\n        public bool Pesquisar(int x)\n        {\n            return Pesquisar(x, _raiz);\n        }\n\n        private bool Pesquisar(int x, No? i)\n        {\n            if (i == null)\n                return false;\n            if (x == i.Elemento)\n                return true;\n            if (x < i.Elemento)\n                return Pesquisar(x, i.Esq);\n            return Pesquisar(x, i.Dir);\n        }\n\n        // ------------------------------------------------------- caminhamentos\n        public void CaminharPre()\n        {\n            CaminharPre(_raiz);\n            Console.WriteLine();\n        }\n\n        private void CaminharPre(No? i)\n        {\n            if (i != null)\n            {\n                Console.Write(i.Elemento + \" \");   // V\n                CaminharPre(i.Esq);                 // E\n                CaminharPre(i.Dir);                 // D\n            }\n        }\n\n        public void CaminharCentral()\n        {\n            CaminharCentral(_raiz);\n            Console.WriteLine();\n        }\n\n        private void CaminharCentral(No? i)\n        {\n            if (i != null)\n            {\n                CaminharCentral(i.Esq);             // E\n                Console.Write(i.Elemento + \" \");   // V\n                CaminharCentral(i.Dir);             // D\n            }\n        }\n\n        public void CaminharPos()\n        {\n            CaminharPos(_raiz);\n            Console.WriteLine();\n        }\n\n        private void CaminharPos(No? i)\n        {\n            if (i != null)\n            {\n                CaminharPos(i.Esq);                 // E\n                CaminharPos(i.Dir);                 // D\n                Console.Write(i.Elemento + \" \");   // V\n            }\n        }\n\n        // ------------------------------------------------------- menor e maior\n        public int Minimo()\n        {\n            if (_raiz == null)\n                throw new InvalidOperationException(\"Árvore vazia.\");\n            No i = _raiz;\n            while (i.Esq != null)\n                i = i.Esq;\n            return i.Elemento;\n        }\n\n        public int Maximo()\n        {\n            if (_raiz == null)\n                throw new InvalidOperationException(\"Árvore vazia.\");\n            No i = _raiz;\n            while (i.Dir != null)\n                i = i.Dir;\n            return i.Elemento;\n        }\n\n        // ------------------------------------------------------- remoção\n        public void Remover(int x)\n        {\n            _raiz = Remover(x, _raiz);\n        }\n\n        // Remove x da subárvore cuja raiz é i e devolve a (nova) raiz dessa subárvore\n        private No? Remover(int x, No? i)\n        {\n            if (i == null)\n                throw new InvalidOperationException($\"Elemento {x} não encontrado.\");\n            if (x < i.Elemento)\n                i.Esq = Remover(x, i.Esq);\n            else if (x > i.Elemento)\n                i.Dir = Remover(x, i.Dir);\n            else if (i.Dir == null)\n                i = i.Esq;                        // casos 1 e 2: sem filho direito\n            else if (i.Esq == null)\n                i = i.Dir;                        // caso 2: só filho direito\n            else\n                i.Esq = MaiorEsq(i, i.Esq);       // caso 3: dois filhos\n            return i;\n        }\n\n        // Procura o maior elemento da subárvore j (o antecessor de i),\n        // copia-o para i e remove o nó onde ele estava\n        private No? MaiorEsq(No i, No j)\n        {\n            if (j.Dir != null)\n            {\n                j.Dir = MaiorEsq(i, j.Dir);\n                return j;\n            }\n            i.Elemento = j.Elemento;\n            return j.Esq;\n        }\n\n        // ------------------------------------------------------- utilitários\n        public int Altura()\n        {\n            return Altura(_raiz);\n        }\n\n        private int Altura(No? i)\n        {\n            if (i == null)\n                return -1;\n            return 1 + Math.Max(Altura(i.Esq), Altura(i.Dir));\n        }\n\n        public int ContarNos()\n        {\n            return ContarNos(_raiz);\n        }\n\n        private int ContarNos(No? i)\n        {\n            if (i == null)\n                return 0;\n            return 1 + ContarNos(i.Esq) + ContarNos(i.Dir);\n        }\n    }\n}\n";
+// versão com sucessor: troca o caso 3 e o método auxiliar
+function fonte(met) {
+  if (met !== 'suc') return FONTE_ANT;
+  const ind = t => t.split('\n').map(l => l ? '        ' + l : l).join('\n');
+  const parte = k => SNIP[k].slice(SNIP[k].indexOf('// Procura'));
+  return FONTE_ANT
+    .replace('nó com dois filhos, usa-se o antecessor (maior da subárvore esquerda).', 'nó com dois filhos, usa-se o sucessor (menor da subárvore direita).')
+    .replace('i.Esq = MaiorEsq(i, i.Esq);       // caso 3', 'i.Dir = MenorDir(i, i.Dir);       // caso 3')
+    .replace(ind(parte('rem')), ind(parte('remS')));
+}
 {
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
@@ -650,7 +699,7 @@ function colore(l) {
   const partes = l.split(/("[^"]*")/);
   return partes.map((p, k) => k % 2 ? '<span class="st">' + esc(p) + '</span>' : esc(p).replace(KW, '<span class="kw">$1</span>')).join('') + com;
 }
-const TIT = { ins: 'Inserir', pes: 'Pesquisar', rem: 'Remover e MaiorEsq', pre: 'CaminharPre', cen: 'CaminharCentral', pos: 'CaminharPos', min: 'Minimo', max: 'Maximo' };
+const TIT = { ins: 'Inserir', pes: 'Pesquisar', rem: 'Remover e MaiorEsq', remS: 'Remover e MenorDir', pre: 'CaminharPre', cen: 'CaminharCentral', pos: 'CaminharPos', min: 'Minimo', max: 'Maximo' };
 
 const m = new Modelo();
 let passos = [], k = 0, timer = null, codAtual = null, posAnt = new Map(), anim = null;
@@ -898,7 +947,7 @@ function op(tipo) {
     log('Inserir ' + ok.join(' '), false); return;
   }
   const x = v[0];
-  const ps = tipo === 'ins' ? traceInserir(m, x) : tipo === 'pes' ? tracePesquisar(m, x) : traceRemover(m, x);
+  const ps = tipo === 'ins' ? traceInserir(m, x) : tipo === 'pes' ? tracePesquisar(m, x) : traceRemover(m, x, metodo());
   const fim = ps.at(-1);
   const nome = { ins: 'Inserir', pes: 'Pesquisar', rem: 'Remover' }[tipo];
   carrega(ps, `${nome}(${x})` + (fim.erro ? ' ✗' : tipo === 'pes' ? ' = ' + fim.resultado : ''), fim.erro);
@@ -932,9 +981,16 @@ document.addEventListener('keydown', e => {
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => passos[k] && desenha(passos[k], 1));
 new MutationObserver(() => passos[k] && desenha(passos[k], 1)).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
 
-// classe completa
-$('full').innerHTML = FONTE.split('\n').map((l, n) => `<div><span class="n">${n + 1}</span>${colore(l)}</div>`).join('');
-$('bCopia').onclick = async () => { try { await navigator.clipboard.writeText(FONTE); $('copiado').textContent = 'Copiado.'; } catch { $('copiado').textContent = 'Não foi possível copiar; selecione o texto abaixo.'; } };
+// classe completa (muda com o método de remoção escolhido)
+function metodo() { return $('metRem').value === 'suc' ? 'suc' : 'ant'; }
+function mostraFonte() {
+  $('full').innerHTML = fonte(metodo()).split('\n').map((l, n) => `<div><span class="n">${n + 1}</span>${colore(l)}</div>`).join('');
+  $('legMet').textContent = metodo() === 'suc' ? 'sucessor' : 'antecessor';
+}
+try { const mr = localStorage.getItem('abpMetRem'); if (mr === 'ant' || mr === 'suc') $('metRem').value = mr; } catch {}
+$('metRem').onchange = () => { try { localStorage.setItem('abpMetRem', metodo()); } catch {} mostraFonte(); };
+mostraFonte();
+$('bCopia').onclick = async () => { try { await navigator.clipboard.writeText(fonte(metodo())); $('copiado').textContent = 'Copiado.'; } catch { $('copiado').textContent = 'Não foi possível copiar; selecione o texto abaixo.'; } };
 
 // começa no meio do uso: árvore de exemplo e a inserção do 62 pronta para executar
 for (const x of [50, 30, 70, 20, 40, 60, 80, 35, 45, 65]) m.inserir(x);
